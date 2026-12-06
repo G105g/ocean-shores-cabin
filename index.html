@@ -45,6 +45,8 @@ nav a:hover{color:var(--ink);background:var(--panel)}
   position:relative;overflow:hidden}
 .hero-card .photo:after{content:"";position:absolute;inset:0;background:
   radial-gradient(200px 60px at 70% 30%,rgba(94,234,212,.25),transparent 70%)}
+.hero-card .photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}
+.hero-card .photo img.on{opacity:1}
 .hero-card h3{margin:14px 0 4px}
 .hero-card .meta{color:var(--ink-dim);font-size:.9rem}
 section{padding:34px 0}
@@ -136,7 +138,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font
     </div>
   </div>
   <div class="hero-card">
-    <div class="photo" role="img" aria-label="Cabin by the shore at dusk"></div>
+    <div class="photo" role="img" aria-label="Cabin by the shore at dusk"><img src="assets/cabin.jpg" alt="" onload="this.classList.add('on')" onerror="this.remove()"></div>
     <h3>The Cabin at the Shore</h3>
     <div class="meta">Ocean-shore front · 2 bed · full kitchen · fiber wifi · workspace desk</div>
   </div>
