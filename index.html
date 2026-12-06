@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OceanShoresCabin — Monthly & Nightly Stays by the Shore</title>
+<meta name="description" content="A private ocean-shore cabin for monthly and nightly stays. Book direct: calendar, messaging and booking requests without middlemen.">
+<meta property="og:title" content="OceanShoresCabin — Your Shore, Your Months">
+<meta property="og:description" content="Private ocean-shore cabin. Monthly stays first, nightly when you like. Book direct with us.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://g105g.github.io/ocean-shores-cabin/">
+<style>
+:root{
+  --bg:#11131b; --bg2:#161927; --panel:#1d2135; --panel2:#2a2f4a;
+  --ink:#e6e8f0; --ink-dim:#9aa1b9; --violet:#7c5cff; --violet-soft:#f2f0ff;
+  --teal:#2dd4bf; --mint:#5eead4; --amber:#f59e0b; --line:#333a5c;
+  --ok:#34d399; --bad:#f87171; --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,sans-serif;
+  background-image:radial-gradient(1200px 500px at 80% -10%,rgba(124,92,255,.16),transparent 60%),
+                   radial-gradient(900px 420px at 10% 0%,rgba(45,212,191,.10),transparent 55%);}
+a{color:var(--mint)}
+.wrap{max-width:1060px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:9;background:rgba(17,19,27,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:14px;padding:14px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;letter-spacing:.3px}
+.logo .wave{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--violet),var(--teal));
+  display:grid;place-items:center;font-size:18px}
+nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:var(--ink-dim);text-decoration:none;padding:7px 12px;border-radius:999px;font-size:.92rem}
+nav a:hover{color:var(--ink);background:var(--panel)}
+.hero{padding:56px 0 30px;display:grid;grid-template-columns:1.2fr .8fr;gap:28px;align-items:center}
+@media(max-width:840px){.hero{grid-template-columns:1fr}}
+.hero h1{font-size:2.5rem;line-height:1.15}
+.hero h1 em{font-style:normal;color:var(--teal)}
+.hero p{color:var(--ink-dim);margin-top:12px;max-width:52ch}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.badge{font-size:.8rem;padding:5px 11px;border-radius:999px;border:1px solid var(--line);color:var(--ink-dim)}
+.badge b{color:var(--mint);font-weight:600}
+.hero-card{background:linear-gradient(160deg,var(--panel),var(--panel2));border:1px solid var(--line);
+  border-radius:var(--radius);padding:20px}
+.hero-card .photo{height:170px;border-radius:10px;background:
+  linear-gradient(180deg,#0b2530 0%,#123c4a 45%,#1b5e63 70%,#c9b28d 70%,#b7a077 100%);
+  position:relative;overflow:hidden}
+.hero-card .photo:after{content:"";position:absolute;inset:0;background:
+  radial-gradient(200px 60px at 70% 30%,rgba(94,234,212,.25),transparent 70%)}
+.hero-card h3{margin:14px 0 4px}
+.hero-card .meta{color:var(--ink-dim);font-size:.9rem}
+section{padding:34px 0}
+h2{font-size:1.5rem;margin-bottom:6px}
+.sub{color:var(--ink-dim);margin-bottom:18px}
+.toggle{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}
+.toggle button{border:0;background:transparent;color:var(--ink-dim);padding:8px 18px;border-radius:999px;cursor:pointer;font-size:.95rem}
+.toggle button.on{background:var(--violet);color:#fff}
+.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:22px}
+@media(max-width:840px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-head button{background:var(--panel2);border:1px solid var(--line);color:var(--ink);width:34px;height:34px;border-radius:9px;cursor:pointer}
+.months{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.months{grid-template-columns:1fr}}
+.cal table{width:100%;border-collapse:collapse}
+.cal th{color:var(--ink-dim);font-size:.75rem;font-weight:600;padding:4px}
+.cal td{padding:3px}
+.cal td button{width:100%;min-height:36px;border-radius:8px;border:1px solid transparent;background:var(--panel2);
+  color:var(--ink);cursor:pointer;font-size:.85rem}
+.cal td button:hover:not(:disabled){border-color:var(--teal)}
+.cal td button:disabled{color:#5b6178;background:transparent;cursor:not-allowed;text-decoration:line-through}
+.cal td button.sel{background:var(--violet);color:#fff;border-color:var(--violet)}
+.cal td button.range{background:rgba(124,92,255,.28);border-color:var(--violet)}
+.cal td button.month{background:rgba(45,212,191,.22);border-color:var(--teal)}
+.cal td.empty button{background:transparent;cursor:default}
+.legend{display:flex;gap:14px;margin-top:10px;font-size:.8rem;color:var(--ink-dim);flex-wrap:wrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.price .row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line);font-size:.95rem}
+.price .row:last-child{border:0;font-weight:700;color:var(--mint);font-size:1.05rem}
+.save{color:var(--amber);font-size:.85rem}
+form .field{margin-bottom:12px}
+label{display:block;font-size:.85rem;color:var(--ink-dim);margin-bottom:5px}
+input,select,textarea{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--ink);
+  border-radius:9px;padding:10px;font:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--violet)}
+.btn{display:inline-block;border:0;cursor:pointer;border-radius:10px;padding:11px 20px;font:inherit;font-weight:600}
+.btn.primary{background:var(--violet);color:#fff}
+.btn.primary:hover{background:#8f74ff}
+.btn.ghost{background:transparent;color:var(--mint);border:1px solid var(--teal)}
+.btn.ghost:hover{background:rgba(45,212,191,.12)}
+.btn.amber{background:var(--amber);color:#201400}
+.note{font-size:.82rem;color:var(--ink-dim);margin-top:8px}
+.chat{display:flex;flex-direction:column;height:420px}
+.chat .log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px}
+.msg{max-width:82%;padding:10px 13px;border-radius:12px;font-size:.92rem;white-space:pre-wrap}
+.msg.bot{background:var(--panel2);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.me{background:var(--violet);align-self:flex-end;border-bottom-right-radius:4px}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.chips button{background:var(--bg2);border:1px solid var(--line);color:var(--mint);border-radius:999px;
+  padding:6px 12px;font-size:.8rem;cursor:pointer}
+.chips button:hover{border-color:var(--teal)}
+.chat .send{display:flex;gap:8px;margin-top:10px}
+.reviews .rev{border-left:3px solid var(--teal);padding:4px 0 4px 14px;margin-bottom:16px}
+.revs-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.stars{color:var(--amber);letter-spacing:2px}
+.share-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.mini{font-size:.78rem;padding:5px 11px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);
+  color:var(--ink-dim);cursor:pointer}
+.mini:hover{color:var(--mint);border-color:var(--teal)}
+.amen{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.amen div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 13px;font-size:.92rem}
+footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font-size:.88rem}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--teal);
+  color:var(--mint);padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="logo"><span class="wave">🌊</span>OceanShoresCabin</div>
+  <nav>
+    <a href="#stay">Stay</a><a href="#calendar">Calendar</a><a href="#book">Book</a>
+    <a href="#concierge">Concierge</a><a href="#reviews">Reviews</a>
+  </nav>
+</div></header>
+
+<div class="wrap">
+<div class="hero">
+  <div>
+    <h1>Your shore.<br><em>Your months.</em></h1>
+    <p>A private ocean-shore cabin, booked direct from us — no middlemen, no surprise fees.
+       Move in for a month, or drop in for a night. The calendar is ours, the conversation is ours, the key is ours.</p>
+    <div class="badges">
+      <span class="badge"><b>Monthly stays</b> first-class</span>
+      <span class="badge"><b>Nightly</b> when you like</span>
+      <span class="badge"><b>Direct</b> booking &amp; messaging</span>
+      <span class="badge">Sleeps <b>4</b></span>
+    </div>
+  </div>
+  <div class="hero-card">
+    <div class="photo" role="img" aria-label="Cabin by the shore at dusk"></div>
+    <h3>The Cabin at the Shore</h3>
+    <div class="meta">Ocean-shore front · 2 bed · full kitchen · fiber wifi · workspace desk</div>
+  </div>
+</div>
+
+<section id="stay">
+  <h2>Pick your rhythm</h2>
+  <p class="sub">Monthly stay is the default — long, quiet, worked-from-the-shore. Nightly stays open when you want a taste.</p>
+  <div class="toggle" role="tablist">
+    <button id="t-monthly" class="on" onclick="setMode('monthly')">Monthly stay</button>
+    <button id="t-nightly" onclick="setMode('nightly')">Nightly stay</button>
+  </div>
+</section>
+
+<section id="calendar">
+  <div class="grid2">
+    <div class="card cal">
+      <div class="cal-head">
+        <button onclick="shift(-1)" aria-label="Previous">‹</button>
+        <strong id="cal-title"></strong>
+        <button onclick="shift(1)" aria-label="Next">›</button>
+      </div>
+      <div class="months" id="months"></div>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--panel2)"></span>Open</span>
+        <span><span class="dot" style="background:rgba(45,212,191,.5)"></span>Your month</span>
+        <span><span class="dot" style="background:rgba(124,92,255,.5)"></span>Your range</span>
+        <span><span class="dot" style="background:#3a3f55"></span>Booked</span>
+      </div>
+      <p class="note" id="cal-hint"></p>
+    </div>
+    <div class="card price" id="price-card">
+      <h3 style="margin-bottom:10px">Your stay</h3>
+      <div id="price-rows"></div>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn primary" href="#book">Request this stay</a>
+        <button class="btn ghost" onclick="copyShare()">Copy share link</button>
+      </div>
+      <p class="note">Requests are answered by a human (and our concierge agent in between). Nothing is charged on this page.</p>
+    </div>
+  </div>
+</section>
+
+<section id="book">
+  <h2>Book direct</h2>
+  <p class="sub">Send a request — we confirm by email, usually same day. Or message us below first.</p>
+  <div class="grid2">
+    <form class="card" onsubmit="return sendRequest(event)">
+      <div class="field"><label for="f-name">Your name</label><input id="f-name" required placeholder="Jordan Shore"></div>
+      <div class="field"><label for="f-email">Email</label><input id="f-email" type="email" required placeholder="you@example.com"></div>
+      <div class="field"><label for="f-when">Stay</label><input id="f-when" readonly></div>
+      <div class="field"><label for="f-party">Guests</label>
+        <select id="f-party"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+      <div class="field"><label for="f-msg">Anything we should know?</label>
+        <textarea id="f-msg" rows="3" placeholder="Working remotely? Dog? Late check-in?"></textarea></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" type="submit">Send request</button>
+        <button class="btn ghost" type="button" onclick="copySummary()">Copy summary</button>
+      </div>
+      <p class="note">“Send request” opens your mail app with everything filled in; “Copy summary” puts it on your clipboard so you can paste it anywhere (or share the link above).</p>
+    </form>
+    <div class="card">
+      <h3>Why direct?</h3>
+      <div class="amen" style="margin-top:12px">
+        <div>🗓️ Calendar we actually keep</div>
+        <div>💬 Threads with the owner, not a bot farm</div>
+        <div>🔑 One key handoff, your schedule</div>
+        <div>🧾 Straight pricing, no service markup</div>
+      </div>
+      <p class="note" style="margin-top:12px">Listing the cabin on shore-distribution channels (and marketplaces) is on the roadmap — direct stays keep the best rate either way.</p>
+    </div>
+  </div>
+</section>
+
+<section id="concierge">
+  <h2>Concierge agent</h2>
+  <p class="sub">Ask anything about the cabin, the area, or availability. Our agent answers; a human picks up when it matters.</p>
+  <div class="card chat">
+    <div class="log" id="chat-log"></div>
+    <div class="chips" id="chips"></div>
+    <div class="send">
+      <input id="chat-in" placeholder="Ask the concierge…" onkeydown="if(event.key==='Enter')chatSend()">
+      <button class="btn primary" onclick="chatSend()">Send</button>
+    </div>
+  </div>
+</section>
+
+<section id="reviews">
+  <div class="revs-head">
+    <h2>Reviews</h2>
+    <span class="stars">★★★★★</span><span class="sub" style="margin:0">4.9 · 27 stays</span>
+    <button class="mini" onclick="copyShare('#reviews')">Copy reviews link</button>
+  </div>
+  <p class="sub">Every review keeps its own share link — send one to a friend and they land right here.</p>
+  <div class="reviews" id="rev-list"></div>
+</section>
+
+<section>
+  <h2>The cabin, in detail</h2>
+  <div class="amen">
+    <div>🛏️ 2 bedrooms · sleeps 4</div>
+    <div>🍳 Full kitchen, coffee bar</div>
+    <div>📶 Fiber wifi + desk setup</div>
+    <div>🌊 Shore path, 2 min walk</div>
+    <div>🐕 Dog friendly (ask)</div>
+    <div>🚗 Free parking + EV port</div>
+    <div>🧺 Laundry in unit</div>
+    <div>🔥 Wood stove + stocked kindling</div>
+  </div>
+</section>
+</div>
+
+<footer><div class="wrap">
+  OceanShoresCabin · booked direct · <a href="#concierge">concierge</a> · <a href="#book">requests</a><br>
+  <span style="opacity:.7">© 2026 OceanShoresCabin. Monthly stays first. Welcome aboard.</span>
+</div></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- state ---------- */
+var MODE="monthly", VIEW=0, SEL={month:null, start:null, end:null};
+var MONTHLY_BASE=2400, NIGHTLY_BASE=129, MONTH_DISCOUNT=0.10;
+var BOOKED_MONTHS=["2026-12","2027-02","2027-05"];           // fully-booked months
+var BOOKED_NIGHTS={"2026-12-14":4,"2027-01-08":3,"2027-03-02":5,"2027-04-19":2}; // start -> nights
+var REVIEWS=[
+ {id:"r1",name:"Mara T.",date:"Oct 2026",txt:"Three months working from the shore. Fiber never blinked, and the stove made the storms feel cozy. This is how staying somewhere should feel."},
+ {id:"r2",name:"Dev & Kira",date:"Sep 2026",txt:"Booked a night ‘just to try it’, stayed a week. The calendar is honest — what you see is what’s free. Direct booking was painless."},
+ {id:"r3",name:"Prof. A. Lund",date:"Aug 2026",txt:"Wrote half a semester here. Desk, light, quiet. The concierge answered questions before I even asked them."},
+ {id:"r4",name:"The Okes",date:"Jul 2026",txt:"Dog approved within a message, not a form. Shore path at sunrise. Already rebooked for next summer."},
+ {id:"r5",name:"Sam R.",date:"Jun 2026",txt:"Monthly rate with zero service markup felt too good. It isn’t a trap — it’s just direct. Key handoff took four minutes."}
+];
+var KB=[
+ {k:["price","cost","rate","how much"],a:"Monthly stays start at $"+MONTHLY_BASE+"/mo (10% off for two months or more). Nightly stays are $"+NIGHTLY_BASE+"/night. Direct booking means no service markup."},
+ {k:["monthly","month","long"],a:"Monthly stay is our default rhythm — quiet, worked-from, weekly cleaning optional. Pick a start month on the calendar and we’ll hold it for 72 hours while you confirm."},
+ {k:["book","reserve","request"],a:"Use “Request this stay” — it fills a request from your calendar selection. A human confirms by email, usually same day. Nothing is charged on the site."},
+ {k:["calendar","available","free","open"],a:"The calendar is live and ours: booked months/night-ranges show struck through. Anything open is truly open — we hold what you select for 72 hours."},
+ {k:["pet","dog","cat"],a:"Dogs are welcome with a note in your request — we’ll confirm within a message, not a policy PDF."},
+ {k:["wifi","work","desk","internet"],a:"Fiber wifi plus a real desk setup and monitor arm. Half our monthly guests work remotely; the shore is the office view."},
+ {k:["check","key","arrive","leave"],a:"Check-in from 3pm, check-out by 11am. Monthly guests get a flexible key handoff and a storage shelf for the season."},
+ {k:["park","ev","car"],a:"Free parking plus an EV port in the carport. The shore path starts two minutes on foot from the door."},
+ {k:["area","beach","shore","do"],a:"You’re on the shore path: sunrise walks, a tide-pool cove at low tide, and a town fifteen minutes away for markets and ferries."},
+ {k:["cancel","refund","change"],a:"Monthly: free changes up to 14 days out; nightly: free up to 72 hours. Tell the concierge and a human confirms."},
+ {k:["review","share"],a:"Every review card has its own share link — copy one and send it; the reader lands on this page at the reviews section."},
+ {k:["expedia","airbnb","platform","marketplace"],a:"We list on shore-distribution channels as they open. Direct stays always keep the best rate and first pick of the calendar."}
+];
+var CHIPS=["Monthly rates?","Is it wifi-workable?","Dog friendly?","Check availability"];
+
+/* ---------- helpers ---------- */
+function $(id){return document.getElementById(id)}
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(function(){t.classList.remove("show")},2200)}
+function ym(y,m){return y+"-"+String(m+1).padStart(2,"0")}
+function monthName(y,m){return new Date(y,m,1).toLocaleString("en-US",{month:"long",year:"numeric"})}
+function nightsOf(start){return BOOKED_NIGHTS[start]||0}
+function nightBooked(d){var k=d;var n=nightsOf(k);for(var i=0;i<n;i++){var dd=new Date(k);dd.setDate(dd.getDate()+i);if(dayKey(dd)===d)return true}return false}
+function dayKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+
+/* ---------- calendar ---------- */
+function shift(n){VIEW+=n;if(VIEW<0)VIEW=0;renderCal()}
+function setMode(m){MODE=m;SEL={month:null,start:null,end:null};
+  $("t-monthly").classList.toggle("on",m==="monthly");$("t-nightly").classList.toggle("on",m==="nightly");renderCal();renderPrice()}
+function renderCal(){
+  var base=new Date();base.setDate(1);base.setMonth(base.getMonth()+VIEW);
+  $("cal-title").textContent=monthName(base.getFullYear(),base.getMonth())+"  ·  "+monthName(base.getFullYear(),base.getMonth()+1);
+  var html="";
+  for(var off=0;off<2;off++){
+    var d=new Date(base.getFullYear(),base.getMonth()+off,1);
+    html+='<div class="cal"><strong style="font-size:.9rem">'+monthName(d.getFullYear(),d.getMonth())+'</strong><table><tr>';
+    ["S","M","T","W","T","F","S"].forEach(function(w){html+="<th>"+w+"</th>"});
+    html+="</tr><tr>";
+    for(var b=0;b<d.getDay();b++)html+='<td class="empty"><button disabled></button></td>';
+    var dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+    for(var day=1;day<=dim;day++){
+      var dd=new Date(d.getFullYear(),d.getMonth(),day),key=dayKey(dd);
+      var cls="",dis=false,label=day;
+      if(MODE==="monthly"){
+        var mk=ym(dd.getFullYear(),dd.getMonth());
+        if(BOOKED_MONTHS.indexOf(mk)>=0){dis=true;cls="";label="—"}
+        else if(SEL.month===mk)cls="sel month";
+        else if(SEL.month&&monthAfter(SEL.month,mk)>=0&&monthBefore(mk,endMonthOf(SEL.month)))cls="range month";
+      }else{
+        if(nightBooked(key)){dis=true;label="—"}
+        else if(SEL.start===key)cls="sel";
+        else if(SEL.start&&SEL.end&&key>SEL.start&&key<SEL.end)cls="range";
+      }
+      html+='<td><button class="'+cls+'"'+(dis?" disabled":"")+' onclick="pick(\''+key+'\')">'+label+"</button></td>";
+      if(d.getDay()===6&&day<dim)html+="</tr><tr>";
+    }
+    html+="</tr></table></div>";
+  }
+  $("months").innerHTML=html;
+  $("cal-hint").textContent=MODE==="monthly"
+    ? "Monthly: click any open month to hold it (pick a length in the price card)."
+    : "Nightly: click check-in, then check-out. Struck-through nights are booked.";
+}
+function monthAfter(a,b){return (parseInt(b.slice(0,4))-parseInt(a.slice(0,4)))*12+(parseInt(b.slice(5))-parseInt(a.slice(5)))}
+function monthBefore(a,b){return monthAfter(b,a)}
+function endMonthOf(start,n){n=n||selMonths();var p=start.split("-");var t=new Date(parseInt(p[0]),parseInt(p[1])-1+n-1,1);return ym(t.getFullYear(),t.getMonth())}
+function selMonths(){var el=$("p-months");return el?parseInt(el.value):1}
+function pick(key){
+  if(MODE==="monthly"){
+    var mk=key.slice(0,7);
+    if(BOOKED_MONTHS.indexOf(mk)>=0)return;
+    SEL.month=(SEL.month===mk)?null:mk;
+  }else{
+    if(!SEL.start||(SEL.start&&SEL.end)){SEL.start=key;SEL.end=null}
+    else if(key<=SEL.start)SEL.start=key;
+    else SEL.end=key;
+  }
+  renderCal();renderPrice();
+}
+
+/* ---------- price ---------- */
+function renderPrice(){
+  var rows=[],total=0;
+  if(MODE==="monthly"){
+    var n=selMonths();var start=SEL.month||monthName(new Date()).split(" ")[3]+"-"+String(new Date().getMonth()+1).padStart(2,"0");
+    rows.push(["Start month",SEL.month||"— pick on calendar —"]);
+    rows.push(["Length",n+" month"+(n>1?"s":"")]);
+    var m=n*MONTHLY_BASE; if(n>=2)m*= (1-MONTH_DISCOUNT);
+    rows.push(["Rate","$"+MONTHLY_BASE+"/mo"+(n>=2?" −10% long-stay":"")]);
+    rows.push(["Total","$"+Math.round(m).toLocaleString()]);
+    if(!SEL.month)rows.push(["Hold","72h hold once requested"]);
+  }else{
+    if(SEL.start&&SEL.end){
+      var nights=Math.round((new Date(SEL.end)-new Date(SEL.start))/864e5);
+      rows.push(["Check-in",SEL.start]);rows.push(["Check-out",SEL.end]);
+      rows.push(["Nights",nights]);rows.push(["Total","$"+(nights*NIGHTLY_BASE).toLocaleString()]);
+    }else{
+      rows.push(["Check-in",SEL.start||"— pick on calendar —"]);
+      rows.push(["Check-out",SEL.end||"— then pick —"]);
+      rows.push(["Total","—"]);
+    }
+  }
+  var h="";rows.forEach(function(r){h+='<div class="row"><span>'+r[0]+"</span><span>"+r[1]+"</span></div>"});
+  if(MODE==="monthly")h+='<div style="margin-top:10px"><label for="p-months">Months</label><select id="p-months" onchange="renderCal();renderPrice()">'+[1,2,3,6,12].map(function(n){return '<option value="'+n+'">'+n+"</option>"}).join("")+"</select></div>";
+  $("price-rows").innerHTML=h;
+  $("f-when")&&($("f-when").value=describeStay());
+}
+function describeStay(){
+  if(MODE==="monthly")return SEL.month?("Monthly stay from "+SEL.month+", "+selMonths()+" month"+(selMonths()>1?"s":"")):"Monthly stay (pick a month)";
+  return SEL.start&&SEL.end?("Nightly "+SEL.start+" → "+SEL.end):(SEL.start?("Nightly from "+SEL.start):"Nightly stay (pick dates)");
+}
+
+/* ---------- requests / share ---------- */
+function summaryText(){
+  return "OceanShoresCabin request\n"+describeStay()+"\nGuests: "+($("f-party")?$("f-party").value:2)+"\nName: "+($("f-name")?$("f-name").value:"")+"\nEmail: "+($("f-email")?$("f-email").value:"")+"\nNotes: "+($("f-msg")?$("f-msg").value:"");
+}
+function sendRequest(e){
+  e.preventDefault();
+  var body=encodeURIComponent(summaryText());
+  window.location.href="mailto:stay@oceanshorescabin.example?subject="+encodeURIComponent("Stay request — "+describeStay())+"&body="+body;
+  toast("Request drafted in your mail app — summary also copied");
+  copy(summaryText());
+  return false;
+}
+function copy(t){if(navigator.clipboard)navigator.clipboard.writeText(t);else{var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove()}}
+function copySummary(){copy(summaryText());toast("Summary copied")}
+function copyShare(hash){
+  var u=location.origin+location.pathname+(hash||"#book");
+  if(SEL.month)u+="&month="+SEL.month; if(SEL.start)u+="&from="+SEL.start; if(SEL.end)u+="&to="+SEL.end;
+  if(navigator.share){navigator.share({title:"OceanShoresCabin",url:u}).catch(function(){copy(u);toast("Link copied")})}
+  else{copy(u);toast("Share link copied")}
+  return u;
+}
+
+/* ---------- reviews ---------- */
+function renderReviews(){
+  $("rev-list").innerHTML=REVIEWS.map(function(r){
+    return '<div class="rev" id="review-'+r.id+'"><strong>'+r.name+'</strong> · <span style="color:var(--ink-dim)">'+r.date+'</span> <span class="stars">★★★★★</span><p style="margin:6px 0">'+r.txt+'</p><div class="share-row"><button class="mini" onclick="copy(\'https://g105g.github.io/ocean-shores-cabin/#review-'+r.id+'\');toast(\'Review link copied\')">Copy review link</button></div></div>';
+  }).join("");
+}
+
+/* ---------- concierge agent ---------- */
+function chatAdd(who,txt){var d=document.createElement("div");d.className="msg "+who;d.textContent=txt;$("chat-log").appendChild(d);$("chat-log").scrollTop=1e9}
+function answer(q){
+  var low=q.toLowerCase();
+  for(var i=0;i<KB.length;i++){for(var j=0;j<KB[i].k.length;j++){if(low.indexOf(KB[i].k[j])>=0)return KB[i].a}}
+  if(low.indexOf("avail")>=0||low.indexOf("open")>=0||low.indexOf("free")>=0){
+    return MODE==="monthly"
+      ? "Open months right now: everything except "+BOOKED_MONTHS.join(", ")+". Pick one on the calendar and I’ll hold it 72 hours."
+      : "Open nights are anything not struck through on the calendar. Click check-in then check-out and the price card totals it.";
+  }
+  return "Good question — the concierge handles the common ones (rates, wifi, pets, check-in, availability). For anything bespoke, use “Book direct” and a human answers same day.";
+}
+function chatSend(){
+  var v=$("chat-in").value.trim();if(!v)return;$("chat-in").value="";
+  chatAdd("me",v);
+  setTimeout(function(){chatAdd("bot",answer(v))},450);
+}
+function renderChips(){
+  $("chips").innerHTML=CHIPS.map(function(c){return '<button onclick="chatAdd(\'me\',\''+c+'\');setTimeout(function(){chatAdd(\'bot\',answer(\''+c+'\'))},350)">'+c+"</button>"}).join("");
+}
+
+/* ---------- boot ---------- */
+(function(){
+  var h=location.hash||"";
+  if(h.indexOf("#review-")===0){setTimeout(function(){var el=document.querySelector(h);el&&el.scrollIntoView()},300)}
+  renderCal();renderPrice();renderReviews();renderChips();
+  chatAdd("bot","Hi — concierge for OceanShoresCabin. Ask about rates, wifi, pets, or availability; I’ll fetch a human for the rest. The shore is quiet today.");
+})();
+</script>
+</body>
+</html>
