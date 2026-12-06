@@ -196,7 +196,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font
         <button class="btn primary" type="submit">Send request</button>
         <button class="btn ghost" type="button" onclick="copySummary()">Copy summary</button>
       </div>
-      <p class="note">“Send request” opens your mail app with everything filled in; “Copy summary” puts it on your clipboard so you can paste it anywhere (or share the link above).</p>
+      <p class="note">“Send request” delivers your dates straight to us — a human confirms by email, usually same day. “Copy summary” copies it for pasting anywhere (or share the link above).</p>
     </form>
     <div class="card">
       <h3>Why direct?</h3>
@@ -259,6 +259,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font
 "use strict";
 /* ---------- state ---------- */
 var MODE="monthly", VIEW=0, SEL={month:null, start:null, end:null};
+var SB_URL="https://pdprtrixbrfdkwyppkca.supabase.co", SB_KEY="sb_publishable_9p7qOLfRXvacWlmpZwvRmQ_ZX7V6M9w";
 var MONTHLY_BASE=2400, NIGHTLY_BASE=129, MONTH_DISCOUNT=0.10;
 var BOOKED_MONTHS=["2026-12","2027-02","2027-05"];           // fully-booked months
 var BOOKED_NIGHTS={"2026-12-14":4,"2027-01-08":3,"2027-03-02":5,"2027-04-19":2}; // start -> nights
@@ -323,7 +324,7 @@ function renderCal(){
         else if(SEL.start&&SEL.end&&key>SEL.start&&key<SEL.end)cls="range";
       }
       html+='<td><button class="'+cls+'"'+(dis?" disabled":"")+' onclick="pick(\''+key+'\')">'+label+"</button></td>";
-      if(d.getDay()===6&&day<dim)html+="</tr><tr>";
+      if(dd.getDay()===6&&day<dim)html+="</tr><tr>";
     }
     html+="</tr></table></div>";
   }
@@ -387,10 +388,26 @@ function summaryText(){
 }
 function sendRequest(e){
   e.preventDefault();
-  var body=encodeURIComponent(summaryText());
-  window.location.href="mailto:learntollc@outlook.com?subject="+encodeURIComponent("Stay request — "+describeStay())+"&body="+body;
-  toast("Request drafted in your mail app — summary also copied");
   copy(summaryText());
+  var name=($("f-name")||{value:""}).value, email=($("f-email")||{value:""}).value;
+  if(!name||!email){toast("Name and email required");return false;}
+  var nights=(SEL.start&&SEL.end)?Math.max(1,Math.round((new Date(SEL.end)-new Date(SEL.start))/864e5)):null;
+  var payload={name:name,email:email,
+    check_in:MODE==="monthly"?(SEL.month?SEL.month+"-01":null):(SEL.start||null),
+    check_out:MODE==="monthly"?null:(SEL.end||null),
+    stay_months:MODE==="monthly"?selMonths():null,stay_nights:nights,
+    guests:parseInt(($("f-party")||{value:"2"}).value,10)||2,
+    message:($("f-msg")||{value:""}).value||null,status:"new"};
+  fetch(SB_URL+"/rest/v1/bookings",{method:"POST",
+    headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+    body:JSON.stringify(payload)}).then(function(r){
+      if(!r.ok)throw new Error("http "+r.status);
+      toast("Request received — a human confirms by email, usually same day");
+    }).catch(function(){
+      var body=encodeURIComponent(summaryText());
+      window.location.href="mailto:learntollc@outlook.com?subject="+encodeURIComponent("Stay request — "+describeStay())+"&body="+body;
+      toast("Request drafted in your mail app — summary also copied");
+    });
   return false;
 }
 function copy(t){if(navigator.clipboard)navigator.clipboard.writeText(t);else{var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove()}}
