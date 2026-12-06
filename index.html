@@ -388,7 +388,7 @@ function summaryText(){
 function sendRequest(e){
   e.preventDefault();
   var body=encodeURIComponent(summaryText());
-  window.location.href="mailto:stay@oceanshorescabin.example?subject="+encodeURIComponent("Stay request — "+describeStay())+"&body="+body;
+  window.location.href="mailto:learntollc@outlook.com?subject="+encodeURIComponent("Stay request — "+describeStay())+"&body="+body;
   toast("Request drafted in your mail app — summary also copied");
   copy(summaryText());
   return false;
@@ -404,9 +404,10 @@ function copyShare(hash){
 }
 
 /* ---------- reviews ---------- */
+function reviewLink(id){return location.origin+location.pathname+"#review-"+id}
 function renderReviews(){
   $("rev-list").innerHTML=REVIEWS.map(function(r){
-    return '<div class="rev" id="review-'+r.id+'"><strong>'+r.name+'</strong> · <span style="color:var(--ink-dim)">'+r.date+'</span> <span class="stars">★★★★★</span><p style="margin:6px 0">'+r.txt+'</p><div class="share-row"><button class="mini" onclick="copy(\'https://g105g.github.io/ocean-shores-cabin/#review-'+r.id+'\');toast(\'Review link copied\')">Copy review link</button></div></div>';
+    return '<div class="rev" id="review-'+r.id+'"><strong>'+r.name+'</strong> · <span style="color:var(--ink-dim)">'+r.date+'</span> <span class="stars">★★★★★</span><p style="margin:6px 0">'+r.txt+'</p><div class="share-row"><button class="mini" onclick="copy(reviewLink(\''+r.id+'\'));toast(\'Review link copied\')">Copy review link</button></div></div>';
   }).join("");
 }
 
