@@ -214,6 +214,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font
       </div>
       <p class="note">“Send request” delivers your dates straight to us — a human confirms by email, usually same day. “Copy summary” copies it for pasting anywhere (or share the link above).</p>
     </form>
+    <div id="pay-panel" class="card" style="display:none"></div>
   </div>
 </section>
 
@@ -255,6 +256,24 @@ var SB_URL="https://pdprtrixbrfdkwyppkca.supabase.co", SB_KEY="sb_publishable_9p
 var MONTHLY_BASE=2400, NIGHTLY_BASE=129, MONTH_DISCOUNT=0.10;
 var BOOKED_MONTHS=["2026-12","2027-02","2027-05"];           // fully-booked months
 var BOOKED_NIGHTS={"2026-12-14":4,"2027-01-08":3,"2027-03-02":5,"2027-04-19":2}; // start -> nights
+var PAYPAL_LINK=""; // owner: paste a PayPal Payment Link or paypal.me URL here; empty = invoice-by-email fallback
+function payTotal(){
+  if(MODE==="monthly"){var n=selMonths();var m=n*MONTHLY_BASE;if(n>=2)m*=(1-MONTH_DISCOUNT);return Math.round(m);}
+  if(SEL.start&&SEL.end){return Math.max(1,Math.round((new Date(SEL.end)-new Date(SEL.start))/864e5))*NIGHTLY_BASE;}
+  return null;
+}
+function showPay(){
+  var el=$("pay-panel");if(!el)return;
+  var t=payTotal();var total=t!=null?("$"+t.toLocaleString()):"—";
+  var subj="Stay payment — "+describeStay();
+  var href=PAYPAL_LINK||("mailto:learntollc@outlook.com?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(summaryText()+"\nTotal: "+total));
+  var label=PAYPAL_LINK?"Pay with PayPal":"Pay by invoice (email)";
+  el.style.display="";
+  el.innerHTML='<h3 style="margin:0 0 6px">Next step — payment</h3>'+
+    '<div class="row"><span>Total</span><span>'+total+'</span></div>'+
+    '<div style="margin-top:10px"><a class="btn primary" style="text-decoration:none" href="'+href+'"'+(PAYPAL_LINK?' target="_blank" rel="noopener"':'')+'>'+label+'</a></div>'+
+    '<p class="note" style="margin:8px 0 0">Direct booking, no middleman fees. The PayPal button takes card or PayPal balance; invoice-by-email needs zero setup on our side and we send a secure payment link with the confirmation.</p>';
+}
 /* live rates + blocks from Supabase; hardcoded values above are offline fallbacks */
 var liveNightSig=null;
 function loadLive(){
@@ -408,6 +427,7 @@ function sendRequest(e){
       p_guests:payload.guests,p_message:payload.message})}).then(function(r){
       if(!r.ok)throw new Error("http "+r.status);
       toast("Request received — a human confirms by email, usually same day");
+      showPay();
     }).catch(function(){
       var body=encodeURIComponent(summaryText());
       window.location.href="mailto:learntollc@outlook.com?subject="+encodeURIComponent("Stay request — "+describeStay())+"&body="+body;
