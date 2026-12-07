@@ -150,11 +150,11 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font
   <h2>The place, in pictures</h2>
   <div class="gal">
     <img src="assets/exterior.jpg" alt="The cabin and yard" loading="lazy">
-    <img src="assets/living.jpg" alt="Living room with wood stove" loading="lazy">
+    <img src="assets/living.jpg" alt="Living room" loading="lazy">
     <img src="assets/kitchen.jpg" alt="Full kitchen" loading="lazy">
     <img src="assets/bedroom.jpg" alt="Primary bedroom" loading="lazy">
     <img src="assets/bath.jpg" alt="Bath with tub" loading="lazy">
-    <img src="assets/yard.jpg" alt="Fenced yard — dog friendly" loading="lazy">
+    <img src="assets/yard.jpg" alt="Fenced yard" loading="lazy">
   </div>
 </section>
 
@@ -207,7 +207,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font
       <div class="field"><label for="f-party">Guests</label>
         <select id="f-party"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
       <div class="field"><label for="f-msg">Anything we should know?</label>
-        <textarea id="f-msg" rows="3" placeholder="Working remotely? Dog? Late check-in?"></textarea></div>
+        <textarea id="f-msg" rows="3" placeholder="Working remotely? Late check-in?"></textarea></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn primary" type="submit">Send request</button>
         <button class="btn ghost" type="button" onclick="copySummary()">Copy summary</button>
@@ -257,10 +257,8 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font
     <div>🍳 Full kitchen, coffee bar</div>
     <div>📶 Fiber wifi + desk setup</div>
     <div>🌊 Shore path, 2 min walk</div>
-    <div>🐕 Dog friendly (ask)</div>
-    <div>🚗 Free parking + EV port</div>
+    <div>🚗 Free parking</div>
     <div>🧺 Laundry in unit</div>
-    <div>🔥 Wood stove + stocked kindling</div>
   </div>
 </section>
 </div>
@@ -292,16 +290,16 @@ var KB=[
  {k:["monthly","month","long"],a:"Monthly stay is our default rhythm — quiet, worked-from, weekly cleaning optional. Pick a start month on the calendar and we’ll hold it for 72 hours while you confirm."},
  {k:["book","reserve","request"],a:"Use “Request this stay” — it fills a request from your calendar selection. A human confirms by email, usually same day. Nothing is charged on the site."},
  {k:["calendar","available","free","open"],a:"The calendar is live and ours: booked months/night-ranges show struck through. Anything open is truly open — we hold what you select for 72 hours."},
- {k:["pet","dog","cat"],a:"Dogs are welcome with a note in your request — we’ll confirm within a message, not a policy PDF."},
+
  {k:["wifi","work","desk","internet"],a:"Fiber wifi plus a real desk setup and monitor arm. Half our monthly guests work remotely; the shore is the office view."},
  {k:["check","key","arrive","leave"],a:"Check-in from 3pm, check-out by 11am. Monthly guests get a flexible key handoff and a storage shelf for the season."},
- {k:["park","ev","car"],a:"Free parking plus an EV port in the carport. The shore path starts two minutes on foot from the door."},
+ {k:["park","car"],a:"Free parking in the carport. The shore path starts two minutes on foot from the door."},
  {k:["area","beach","shore","do"],a:"You’re on the shore path: sunrise walks, a tide-pool cove at low tide, and a town fifteen minutes away for markets and ferries."},
  {k:["cancel","refund","change"],a:"Monthly: free changes up to 14 days out; nightly: free up to 72 hours. Tell the concierge and a human confirms."},
  {k:["review","share"],a:"Every review card has its own share link — copy one and send it; the reader lands on this page at the reviews section."},
  {k:["expedia","airbnb","platform","marketplace"],a:"We list on shore-distribution channels as they open. Direct stays always keep the best rate and first pick of the calendar."}
 ];
-var CHIPS=["Monthly rates?","Is it wifi-workable?","Dog friendly?","Check availability"];
+var CHIPS=["Monthly rates?","Is it wifi-workable?","Check availability"];
 
 /* ---------- helpers ---------- */
 function $(id){return document.getElementById(id)}
