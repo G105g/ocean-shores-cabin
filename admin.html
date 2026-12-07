@@ -73,7 +73,7 @@ a{color:var(--teal)}
       <div class="row">
         <div><label for="r-m">Monthly base ($/month)</label><input id="r-m" type="number" min="0" step="1"></div>
         <div><label for="r-n">Nightly base ($/night)</label><input id="r-n" type="number" min="0" step="1"></div>
-        <div><label for="r-d">Monthly discount (0–0.9)</label><input id="r-d" type="number" min="0" max="0.9" step="0.01"></div>
+        <div><label for="r-d">Monthly discount (% off vs 30× nightly)</label><input id="r-d" type="number" min="0" max="90" step="0.1"></div>
         <div style="flex:0"><button class="btn primary" onclick="saveRates()">Save rates</button></div>
       </div>
     </div>
@@ -139,14 +139,32 @@ function enter(){
   $("who").textContent="Signed in as "+(sessionStorage.getItem("host_email")||"host");
   loadRates();loadBlocks();loadBookings();
 }
+/* the three rate metrics stay in sync: discount% = 1 - monthly/(nightly*30) */
+function r1(x){return Math.round(x*10)/10}
+function syncDisc(){
+  var m=+$("r-m").value,n=+$("r-n").value;
+  if(n>0&&m>=0)$("r-d").value=r1(Math.max(0,(1-m/(n*30))*100));
+}
+function syncMonthly(){
+  var n=+$("r-n").value,p=+$("r-d").value;
+  if(n>0&&p>=0)$("r-m").value=Math.round(n*30*(1-p/100));
+}
+$("r-m").addEventListener("input",syncDisc);
+$("r-n").addEventListener("input",syncDisc);
+$("r-d").addEventListener("input",syncMonthly);
 function loadRates(){
   rest("/rest/v1/rates?id=eq.1&select=monthly_base,nightly_base,monthly_discount").then(function(r){return r.json()}).then(function(r){
-    if(r&&r[0]){$("r-m").value=r[0].monthly_base;$("r-n").value=r[0].nightly_base;$("r-d").value=+r[0].monthly_discount;}
+    if(r&&r[0]){$("r-m").value=r[0].monthly_base;$("r-n").value=r[0].nightly_base;syncDisc();}
   }).catch(function(){toast("Could not load rates")});
 }
 function saveRates(){
-  rest("/rest/v1/rates?id=eq.1",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({monthly_base:+$("r-m").value,nightly_base:+$("r-n").value,monthly_discount:+$("r-d").value,updated_at:new Date().toISOString()})})
-    .then(function(r){return r.ok?toast("Rates saved — the site picks them up on next visit"):r.json().then(function(j){throw new Error(j.message||j.hint||"Save failed")})})
+  var disc=Math.round((+$("r-d").value)/1000)/1000;
+  rest("/rest/v1/rates?id=eq.1",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({monthly_base:+$("r-m").value,nightly_base:+$("r-n").value,monthly_discount:disc,updated_at:new Date().toISOString()})})
+    .then(function(r){
+      if(!r.ok)return r.json().then(function(j){throw new Error(j.message||j.hint||"Save failed")});
+      try{localStorage.setItem("osc_rates_ts",String(Date.now()))}catch(e){}
+      toast("Rates saved — open site tabs update instantly");
+    })
     .catch(function(e){toast(e.message)});
 }
 function loadBlocks(){

@@ -256,6 +256,7 @@ var MONTHLY_BASE=2400, NIGHTLY_BASE=129, MONTH_DISCOUNT=0.10;
 var BOOKED_MONTHS=["2026-12","2027-02","2027-05"];           // fully-booked months
 var BOOKED_NIGHTS={"2026-12-14":4,"2027-01-08":3,"2027-03-02":5,"2027-04-19":2}; // start -> nights
 /* live rates + blocks from Supabase; hardcoded values above are offline fallbacks */
+var liveNightSig=null;
 function loadLive(){
   var H={apikey:SB_KEY,Authorization:"Bearer "+SB_KEY};
   Promise.all([
@@ -264,9 +265,18 @@ function loadLive(){
     fetch(SB_URL+"/rest/v1/blocked_nights?select=day,nights",{headers:H}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})
   ]).then(function(res){
     var changed=false;
-    if(res[0]&&res[0][0]){MONTHLY_BASE=+res[0][0].monthly_base;NIGHTLY_BASE=+res[0][0].nightly_base;MONTH_DISCOUNT=+res[0][0].monthly_discount;changed=true;}
-    if(res[1]){BOOKED_MONTHS.length=0;res[1].forEach(function(x){BOOKED_MONTHS.push(x.ym)});changed=true;}
-    if(res[2]){BOOKED_NIGHTS={};res[2].forEach(function(x){BOOKED_NIGHTS[x.day]=+x.nights});changed=true;}
+    if(res[0]&&res[0][0]){
+      var nb=+res[0][0].monthly_base,nn=+res[0][0].nightly_base,nd=+res[0][0].monthly_discount;
+      if(nb!==MONTHLY_BASE||nn!==NIGHTLY_BASE||nd!==MONTH_DISCOUNT){MONTHLY_BASE=nb;NIGHTLY_BASE=nn;MONTH_DISCOUNT=nd;changed=true;}
+    }
+    if(res[1]){
+      var sig=res[1].map(function(x){return x.ym}).sort().join(",");
+      if(sig!==BOOKED_MONTHS.slice().sort().join(",")){BOOKED_MONTHS.length=0;res[1].forEach(function(x){BOOKED_MONTHS.push(x.ym)});changed=true;}
+    }
+    if(res[2]){
+      var sig2=res[2].map(function(x){return x.day+":"+x.nights}).sort().join(",");
+      if(sig2!==liveNightSig){liveNightSig=sig2;BOOKED_NIGHTS={};res[2].forEach(function(x){BOOKED_NIGHTS[x.day]=+x.nights});changed=true;}
+    }
     if(changed){renderCal();renderPrice();}
   });
 }
@@ -351,7 +361,7 @@ function renderPrice(){
     rows.push(["Start month",SEL.month||"— pick on calendar —"]);
     rows.push(["Length",n+" month"+(n>1?"s":"")]);
     var m=n*MONTHLY_BASE; if(n>=2)m*= (1-MONTH_DISCOUNT);
-    rows.push(["Rate","$"+MONTHLY_BASE+"/mo"+(n>=2?" −10% long-stay":"")]);
+    rows.push(["Rate","$"+MONTHLY_BASE+"/mo"+(n>=2?" −"+Math.round(MONTH_DISCOUNT*100)+"% long-stay":"")]);
     rows.push(["Total","$"+Math.round(m).toLocaleString()]);
     if(!SEL.month)rows.push(["Hold","72h hold once requested"]);
   }else{
@@ -428,6 +438,10 @@ function renderReviews(){
   var h=location.hash||"";
   if(h.indexOf("#review-")===0){setTimeout(function(){var el=document.querySelector(h);el&&el.scrollIntoView()},300)}
   renderCal();renderPrice();renderReviews();loadLive();
+  /* stay live: admin saves ping open site tabs instantly; poll + refocus as backup */
+  setInterval(loadLive,15000);
+  window.addEventListener("storage",function(e){if(e&&e.key==="osc_rates_ts")loadLive()});
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)loadLive()});
 })();
 </script>
 </body>
