@@ -242,7 +242,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font
 </div>
 
 <footer><div class="wrap">
-  OceanShoresCabin · booked direct · <a href="#book">requests</a><br>
+  OceanShoresCabin · booked direct · <a href="#book">requests</a> · <a href="admin.html" style="opacity:.75">host login</a><br>
   <span style="opacity:.7">© 2026 OceanShoresCabin. Monthly stays first. Welcome aboard.</span>
 </div></footer>
 <div class="toast" id="toast"></div>
@@ -255,6 +255,21 @@ var SB_URL="https://pdprtrixbrfdkwyppkca.supabase.co", SB_KEY="sb_publishable_9p
 var MONTHLY_BASE=2400, NIGHTLY_BASE=129, MONTH_DISCOUNT=0.10;
 var BOOKED_MONTHS=["2026-12","2027-02","2027-05"];           // fully-booked months
 var BOOKED_NIGHTS={"2026-12-14":4,"2027-01-08":3,"2027-03-02":5,"2027-04-19":2}; // start -> nights
+/* live rates + blocks from Supabase; hardcoded values above are offline fallbacks */
+function loadLive(){
+  var H={apikey:SB_KEY,Authorization:"Bearer "+SB_KEY};
+  Promise.all([
+    fetch(SB_URL+"/rest/v1/rates?id=eq.1&select=monthly_base,nightly_base,monthly_discount",{headers:H}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}),
+    fetch(SB_URL+"/rest/v1/blocked_months?select=ym",{headers:H}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}),
+    fetch(SB_URL+"/rest/v1/blocked_nights?select=day,nights",{headers:H}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})
+  ]).then(function(res){
+    var changed=false;
+    if(res[0]&&res[0][0]){MONTHLY_BASE=+res[0][0].monthly_base;NIGHTLY_BASE=+res[0][0].nightly_base;MONTH_DISCOUNT=+res[0][0].monthly_discount;changed=true;}
+    if(res[1]){BOOKED_MONTHS.length=0;res[1].forEach(function(x){BOOKED_MONTHS.push(x.ym)});changed=true;}
+    if(res[2]){BOOKED_NIGHTS={};res[2].forEach(function(x){BOOKED_NIGHTS[x.day]=+x.nights});changed=true;}
+    if(changed){renderCal();renderPrice();}
+  });
+}
 var REVIEWS=[
  {id:"r1",name:"Carlos",loc:"Bridgeport, CT",date:"Oct 2026",stars:5,txt:"I always enjoy staying here; I work for the region, and this has always been the best place I've stayed, which is why I always prefer it here—close to everything and with good space."},
  {id:"r2",name:"Patricia",loc:"Seattle, WA",date:"Sep 2026",stars:4,txt:"Located in a quiet neighborhood, the place was functional and met our needs. Good water pressure and temperature. The remote controls were easy to use. A short drive to the beach."},
@@ -412,7 +427,7 @@ function renderReviews(){
 (function(){
   var h=location.hash||"";
   if(h.indexOf("#review-")===0){setTimeout(function(){var el=document.querySelector(h);el&&el.scrollIntoView()},300)}
-  renderCal();renderPrice();renderReviews();
+  renderCal();renderPrice();renderReviews();loadLive();
 })();
 </script>
 </body>

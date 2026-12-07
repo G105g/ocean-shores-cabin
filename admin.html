@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Host desk · OceanShoresCabin</title>
+<style>
+:root{
+  --bg:#11131b; --bg2:#161927; --panel:#1d2135; --panel2:#2a2f4a;
+  --ink:#e6e8f0; --ink-dim:#9aa1b9; --violet:#7c5cff; --violet-soft:#f2f0ff;
+  --teal:#2dd4bf; --mint:#5eead4; --amber:#f59e0b; --line:#333a5c;
+  --ok:#34d399; --bad:#f87171; --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,sans-serif;
+  background-image:radial-gradient(1200px 500px at 80% -10%,rgba(124,92,255,.16),transparent 60%),
+                   radial-gradient(900px 420px at 10% 0%,rgba(45,212,191,.10),transparent 55%);
+  min-height:100vh}
+.wrap{max-width:1060px;margin:0 auto;padding:26px 18px 60px}
+h1{font-size:1.5rem;letter-spacing:.2px}
+.sub{color:var(--ink-dim);font-size:.9rem;margin-bottom:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:18px}
+.card h2{font-size:1.05rem;margin-bottom:12px;color:var(--mint)}
+label{display:block;font-size:.82rem;color:var(--ink-dim);margin:10px 0 4px}
+input,select{background:var(--bg2);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:9px 11px;font:inherit;width:100%}
+input:focus,select:focus{outline:2px solid var(--violet)}
+.btn{display:inline-block;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:9px 16px;font:inherit;cursor:pointer}
+.btn.primary{background:var(--violet);border-color:var(--violet);color:#fff}
+.btn.danger{background:transparent;border-color:var(--bad);color:var(--bad);padding:5px 10px;font-size:.8rem}
+.btn:hover{filter:brightness(1.12)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.row>div{flex:1;min-width:150px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 8px 5px 14px;font-size:.85rem;display:flex;align-items:center;gap:6px}
+.chip button{background:none;border:none;color:var(--bad);cursor:pointer;font-size:1rem;line-height:1;padding:0 6px}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th{color:var(--ink-dim);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid rgba(51,58,92,.5);vertical-align:top}
+tr:hover td{background:rgba(124,92,255,.06)}
+.msg{max-width:260px;color:var(--ink-dim)}
+.badge{border-radius:999px;padding:2px 10px;font-size:.75rem}
+.b-pending{background:rgba(245,158,11,.15);color:var(--amber)}
+.b-confirmed{background:rgba(52,211,153,.15);color:var(--ok)}
+.b-declined{background:rgba(248,113,113,.15);color:var(--bad)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:11px 20px;font-size:.9rem;opacity:0;transition:.25s;max-width:90vw;z-index:9}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.hidden{display:none}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+a{color:var(--teal)}
+@media(max-width:640px){table{display:block;overflow-x:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div><h1>Host desk</h1><div class="sub" id="who">OceanShoresCabin · rates, blocks &amp; guest requests</div></div>
+    <button class="btn hidden" id="out" onclick="logout()">Sign out</button>
+  </div>
+
+  <div class="card" id="login-card">
+    <h2>Sign in</h2>
+    <form onsubmit="return login(event)">
+      <label for="l-email">Email</label><input id="l-email" type="email" autocomplete="username" required>
+      <label for="l-pass">Password</label><input id="l-pass" type="password" autocomplete="current-password" required>
+      <div style="margin-top:14px"><button class="btn primary" type="submit">Sign in</button></div>
+    </form>
+  </div>
+
+  <div id="dash" class="hidden">
+    <div class="card">
+      <h2>Rates</h2>
+      <div class="row">
+        <div><label for="r-m">Monthly base ($/month)</label><input id="r-m" type="number" min="0" step="1"></div>
+        <div><label for="r-n">Nightly base ($/night)</label><input id="r-n" type="number" min="0" step="1"></div>
+        <div><label for="r-d">Monthly discount (0–0.9)</label><input id="r-d" type="number" min="0" max="0.9" step="0.01"></div>
+        <div style="flex:0"><button class="btn primary" onclick="saveRates()">Save rates</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Blocked months <span style="color:var(--ink-dim);font-weight:400;font-size:.8rem">(fully-booked, whole month)</span></h2>
+      <div class="row">
+        <div><label for="bm">Add month</label><input id="bm" type="month"></div>
+        <div style="flex:0"><button class="btn" onclick="addMonth()">Block month</button></div>
+      </div>
+      <div class="chips" id="months"></div>
+    </div>
+
+    <div class="card">
+      <h2>Blocked nights <span style="color:var(--ink-dim);font-weight:400;font-size:.8rem">(start date + how many nights)</span></h2>
+      <div class="row">
+        <div><label for="bn-d">Start date</label><input id="bn-d" type="date"></div>
+        <div><label for="bn-n">Nights</label><input id="bn-n" type="number" min="1" max="60" value="1"></div>
+        <div style="flex:0"><button class="btn" onclick="addNight()">Block nights</button></div>
+      </div>
+      <div class="chips" id="nights"></div>
+    </div>
+
+    <div class="card">
+      <h2>Guest requests <span style="color:var(--ink-dim);font-weight:400;font-size:.8rem" id="bcount"></span></h2>
+      <div style="margin-bottom:10px"><button class="btn" onclick="loadBookings()">Refresh</button></div>
+      <table>
+        <thead><tr><th>When</th><th>Guest</th><th>Stay</th><th>Party</th><th>Message</th><th>Status</th><th></th></tr></thead>
+        <tbody id="brows"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+var SB_URL="https://pdprtrixbrfdkwyppkca.supabase.co", SB_KEY="sb_publishable_9p7qOLfRXvacWlmpZwvRmQ_ZX7V6M9w";
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show")},2600)}
+function tok(){return sessionStorage.getItem("host_token")||""}
+function H(extra){var h={apikey:SB_KEY,Authorization:"Bearer "+(extra||tok())};if(tok())h["X-Host"]="1";return h}
+function rest(path,opts){opts=opts||{};opts.headers=Object.assign(H(),opts.headers||{},{"Content-Type":"application/json"});return fetch(SB_URL+path,opts)}
+
+function login(ev){
+  ev.preventDefault();
+  var e=$("l-email").value.trim(),p=$("l-pass").value;
+  fetch(SB_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({email:e,password:p})})
+    .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})})
+    .then(function(r){
+      if(!r.ok)throw new Error(r.j.error_description||r.j.msg||"Sign-in failed");
+      sessionStorage.setItem("host_token",r.j.access_token);
+      sessionStorage.setItem("host_email",r.j.user.email);
+      enter();
+    })
+    .catch(function(err){toast(err.message)});
+  return false;
+}
+function logout(){sessionStorage.removeItem("host_token");sessionStorage.removeItem("host_email");location.reload()}
+function enter(){
+  $("login-card").classList.add("hidden");$("dash").classList.remove("hidden");$("out").classList.remove("hidden");
+  $("who").textContent="Signed in as "+(sessionStorage.getItem("host_email")||"host");
+  loadRates();loadBlocks();loadBookings();
+}
+function loadRates(){
+  rest("/rest/v1/rates?id=eq.1&select=monthly_base,nightly_base,monthly_discount").then(function(r){return r.json()}).then(function(r){
+    if(r&&r[0]){$("r-m").value=r[0].monthly_base;$("r-n").value=r[0].nightly_base;$("r-d").value=+r[0].monthly_discount;}
+  }).catch(function(){toast("Could not load rates")});
+}
+function saveRates(){
+  rest("/rest/v1/rates?id=eq.1",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({monthly_base:+$("r-m").value,nightly_base:+$("r-n").value,monthly_discount:+$("r-d").value,updated_at:new Date().toISOString()})})
+    .then(function(r){return r.ok?toast("Rates saved — the site picks them up on next visit"):r.json().then(function(j){throw new Error(j.message||j.hint||"Save failed")})})
+    .catch(function(e){toast(e.message)});
+}
+function loadBlocks(){
+  rest("/rest/v1/blocked_months?select=ym&order=ym").then(function(r){return r.json()}).then(function(r){
+    $("months").innerHTML=(r||[]).map(function(x){return '<span class="chip">'+esc(x.ym)+'<button title="unblock" onclick="delMonth(\''+esc(x.ym)+'\')">×</button></span>'}).join("")||'<span style="color:var(--ink-dim);font-size:.85rem">none</span>';
+  });
+  rest("/rest/v1/blocked_nights?select=day,nights&order=day").then(function(r){return r.json()}).then(function(r){
+    $("nights").innerHTML=(r||[]).map(function(x){return '<span class="chip">'+esc(x.day)+' · '+x.nights+'n<button title="unblock" onclick="delNight(\''+esc(x.day)+'\')">×</button></span>'}).join("")||'<span style="color:var(--ink-dim);font-size:.85rem">none</span>';
+  });
+}
+function addMonth(){
+  var v=$("bm").value;if(!v)return toast("Pick a month first");
+  rest("/rest/v1/blocked_months",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({ym:v})})
+    .then(function(r){if(r.ok){toast("Month blocked");$("bm").value="";loadBlocks()}else r.json().then(function(j){toast(j.message||"Already blocked?")})})
+    .catch(function(e){toast(e.message)});
+}
+function delMonth(ym){
+  rest("/rest/v1/blocked_months?ym=eq."+encodeURIComponent(ym),{method:"DELETE",headers:{Prefer:"return=minimal"}})
+    .then(function(){toast("Month unblocked");loadBlocks()});
+}
+function addNight(){
+  var d=$("bn-d").value,n=+$("bn-n").value||1;if(!d)return toast("Pick a date first");
+  rest("/rest/v1/blocked_nights",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({day:d,nights:n})})
+    .then(function(r){if(r.ok){toast("Nights blocked");loadBlocks()}else r.json().then(function(j){toast(j.message||"Already blocked?")})})
+    .catch(function(e){toast(e.message)});
+}
+function delNight(day){
+  rest("/rest/v1/blocked_nights?day=eq."+encodeURIComponent(day),{method:"DELETE",headers:{Prefer:"return=minimal"}})
+    .then(function(){toast("Nights unblocked");loadBlocks()});
+}
+function loadBookings(){
+  rest("/rest/v1/bookings?select=id,name,email,phone,check_in,check_out,stay_nights,stay_months,guests,status,message,created_at&order=created_at.desc&limit=100")
+    .then(function(r){return r.json()}).then(function(r){
+      if(!Array.isArray(r)){toast("Could not load requests");return}
+      $("bcount").textContent="· "+r.length+" newest";
+      $("brows").innerHTML=r.map(function(b){
+        var when=(b.created_at||"").slice(0,16).replace("T"," ");
+        var stay=(b.check_in||"?")+" → "+(b.check_out||"?")+(b.stay_nights?" ("+b.stay_nights+"n)":"")+(b.stay_months?" ("+b.stay_months+" mo)":"");
+        return "<tr><td>"+esc(when)+"</td><td>"+esc(b.name)+"<br><span style='color:var(--ink-dim)'>"+esc(b.email)+"</span><br><span style='color:var(--ink-dim)'>"+esc(b.phone||"")+"</span></td><td>"+esc(stay)+"</td><td>"+esc(b.guests||1)+"</td><td class='msg' title='"+esc(b.message)+"'>"+esc(b.message||"")+"</td><td><span class='badge b-"+esc(b.status)+"'>"+esc(b.status)+"</span></td><td><select onchange='setStatus(\""+b.id+"\",this.value)' style='width:auto;padding:4px 6px'><option value='pending'>pending</option><option value='confirmed'>confirmed</option><option value='declined'>declined</option></select><br><button class='btn danger' style='margin-top:6px' onclick='delBooking(\""+b.id+"\")'>delete</button></td></tr>";
+      }).join("")||"<tr><td colspan=7 style='color:var(--ink-dim)'>No requests yet.</td></tr>";
+    }).catch(function(){toast("Could not load requests")});
+}
+function setStatus(id,st){
+  rest("/rest/v1/bookings?id=eq."+id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:st})})
+    .then(function(r){toast(r.ok?("Marked "+st):"Update failed");loadBookings()})
+    .catch(function(e){toast(e.message)});
+}
+function delBooking(id){
+  if(!confirm("Delete this request for good?"))return;
+  rest("/rest/v1/bookings?id=eq."+id,{method:"DELETE",headers:{Prefer:"return=minimal"}})
+    .then(function(r){toast(r.ok?"Deleted":"Delete failed");loadBookings()});
+}
+if(tok()){
+  rest("/auth/v1/user").then(function(r){if(r.ok)enter();else sessionStorage.removeItem("host_token")}).catch(function(){});
+}
+</script>
+</body>
+</html>
