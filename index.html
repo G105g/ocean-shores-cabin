@@ -243,7 +243,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font
 <section id="reviews">
   <div class="revs-head">
     <h2>Reviews</h2>
-    <span class="stars">★★★★★</span><span class="sub" style="margin:0">4.9 · 27 stays</span>
+    <span class="sub" style="margin:0">oceanshorecabin · 4.8★ average · 6 guest reviews</span>
     <button class="mini" onclick="copyShare('#reviews')">Copy reviews link</button>
   </div>
   <p class="sub">Every review keeps its own share link — send one to a friend and they land right here.</p>
@@ -280,11 +280,12 @@ var MONTHLY_BASE=2400, NIGHTLY_BASE=129, MONTH_DISCOUNT=0.10;
 var BOOKED_MONTHS=["2026-12","2027-02","2027-05"];           // fully-booked months
 var BOOKED_NIGHTS={"2026-12-14":4,"2027-01-08":3,"2027-03-02":5,"2027-04-19":2}; // start -> nights
 var REVIEWS=[
- {id:"r1",name:"Mara T.",date:"Oct 2026",txt:"Three months working from the shore. Fiber never blinked, and the stove made the storms feel cozy. This is how staying somewhere should feel."},
- {id:"r2",name:"Dev & Kira",date:"Sep 2026",txt:"Booked a night ‘just to try it’, stayed a week. The calendar is honest — what you see is what’s free. Direct booking was painless."},
- {id:"r3",name:"Prof. A. Lund",date:"Aug 2026",txt:"Wrote half a semester here. Desk, light, quiet. The concierge answered questions before I even asked them."},
- {id:"r4",name:"The Okes",date:"Jul 2026",txt:"Dog approved within a message, not a form. Shore path at sunrise. Already rebooked for next summer."},
- {id:"r5",name:"Sam R.",date:"Jun 2026",txt:"Monthly rate with zero service markup felt too good. It isn’t a trap — it’s just direct. Key handoff took four minutes."}
+ {id:"r1",name:"Carlos",loc:"Bridgeport, CT",date:"Oct 2026",stars:5,txt:"I always enjoy staying here; I work for the region, and this has always been the best place I've stayed, which is why I always prefer it here—close to everything and with good space."},
+ {id:"r2",name:"Patricia",loc:"Seattle, WA",date:"Sep 2026",stars:4,txt:"Located in a quiet neighborhood, the place was functional and met our needs. Good water pressure and temperature. The remote controls were easy to use. A short drive to the beach."},
+ {id:"r3",name:"Monica",loc:"Portland, OR",date:"Jul 2026",stars:5,txt:"We came for the annual Festival of Colors kite festival. This place offered us a great way to relax at the end of each tiring day. The provisions are basic, but for the price it was perfect. What we did not expect was the enclosed porch area, which ended up being a great outside yet protected area where we could dry out our multitude of sport kites after a rainy day! Otherwise, the bed was extremely comfortable, the internet was blazing fast, and we had absolutely everything we needed. Not fancy, but economical and quite roomy! Thank you, Gary....we'll be back!"},
+ {id:"r4",name:"Jamie",loc:"London, United Kingdom",date:"Apr 2026",stars:5,txt:"Just stayed here for the second time! Simple accommodations but very pleased with the cleanliness of the place. We ended up extending our stay by one night, and both Gary and the caretaker were very accommodating! Much appreciated!"},
+ {id:"r5",name:"Wendy",loc:"Indianapolis, IN",date:"Mar 2026",stars:5,txt:"Totally enjoyed my stay. First, Gary's communications for check in and check out were proactive and so helpful. The home was clean, organized and had all the essentials. The linens/bedding were great. Lighting inside and outside were great. Slept well, quiet and peaceful. Appreciated the table for work space and WiFi access thank you. Walkable to restaurant, community center, coffee cafe and the beach. I will definitely stay again, when in the area."},
+ {id:"r6",name:"Mary Anne",date:"Feb 2026",stars:5,txt:"Gary is a great host and very accomodating. The place is lovely. Best recommended and will surely book again. Thank you Gary and Godbless."}
 ];
 var KB=[
  {k:["price","cost","rate","how much"],a:"Monthly stays start at $"+MONTHLY_BASE+"/mo (10% off for two months or more). Nightly stays are $"+NIGHTLY_BASE+"/night. Direct booking means no service markup."},
@@ -442,7 +443,7 @@ function copyShare(hash){
 function reviewLink(id){return location.origin+location.pathname+"#review-"+id}
 function renderReviews(){
   $("rev-list").innerHTML=REVIEWS.map(function(r){
-    return '<div class="rev" id="review-'+r.id+'"><strong>'+r.name+'</strong> · <span style="color:var(--ink-dim)">'+r.date+'</span> <span class="stars">★★★★★</span><p style="margin:6px 0">'+r.txt+'</p><div class="share-row"><button class="mini" onclick="copy(reviewLink(\''+r.id+'\'));toast(\'Review link copied\')">Copy review link</button></div></div>';
+    return '<div class="rev" id="review-'+r.id+'"><strong>'+r.name+'</strong>'+(r.loc?' <span style="color:var(--ink-dim)">· '+r.loc+'</span>':'')+' · <span style="color:var(--ink-dim)">'+r.date+'</span> <span class="stars">'+'★★★★★'.slice(0,r.stars||5)+'</span><p style="margin:6px 0">'+r.txt+'</p><div class="share-row"><button class="mini" onclick="copy(reviewLink(\''+r.id+'\'));toast(\'Review link copied\')">Copy review link</button></div></div>';
   }).join("");
 }
 
