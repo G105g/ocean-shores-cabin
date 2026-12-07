@@ -122,7 +122,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font
   <div class="logo"><span class="wave">🌊</span>OceanShoresCabin</div>
   <nav>
     <a href="#stay">Stay</a><a href="#calendar">Calendar</a><a href="#book">Book</a>
-    <a href="#concierge">Concierge</a><a href="#reviews">Reviews</a>
+    <a href="#reviews">Reviews</a>
   </nav>
 </div></header>
 
@@ -191,7 +191,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font
         <a class="btn primary" href="#book">Request this stay</a>
         <button class="btn ghost" onclick="copyShare()">Copy share link</button>
       </div>
-      <p class="note">Requests are answered by a human (and our concierge agent in between). Nothing is charged on this page.</p>
+      <p class="note">Requests are answered by a human. Nothing is charged on this page.</p>
     </div>
   </div>
 </section>
@@ -214,19 +214,6 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font
       </div>
       <p class="note">“Send request” delivers your dates straight to us — a human confirms by email, usually same day. “Copy summary” copies it for pasting anywhere (or share the link above).</p>
     </form>
-  </div>
-</section>
-
-<section id="concierge">
-  <h2>Concierge agent</h2>
-  <p class="sub">Ask anything about the cabin, the area, or availability. Our agent answers; a human picks up when it matters.</p>
-  <div class="card chat">
-    <div class="log" id="chat-log"></div>
-    <div class="chips" id="chips"></div>
-    <div class="send">
-      <input id="chat-in" placeholder="Ask the concierge…" onkeydown="if(event.key==='Enter')chatSend()">
-      <button class="btn primary" onclick="chatSend()">Send</button>
-    </div>
   </div>
 </section>
 
@@ -255,7 +242,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font
 </div>
 
 <footer><div class="wrap">
-  OceanShoresCabin · booked direct · <a href="#concierge">concierge</a> · <a href="#book">requests</a><br>
+  OceanShoresCabin · booked direct · <a href="#book">requests</a><br>
   <span style="opacity:.7">© 2026 OceanShoresCabin. Monthly stays first. Welcome aboard.</span>
 </div></footer>
 <div class="toast" id="toast"></div>
@@ -276,21 +263,7 @@ var REVIEWS=[
  {id:"r5",name:"Wendy",loc:"Indianapolis, IN",date:"Mar 2026",stars:5,txt:"Totally enjoyed my stay. First, Gary's communications for check in and check out were proactive and so helpful. The home was clean, organized and had all the essentials. The linens/bedding were great. Lighting inside and outside were great. Slept well, quiet and peaceful. Appreciated the table for work space and WiFi access thank you. Walkable to restaurant, community center, coffee cafe and the beach. I will definitely stay again, when in the area."},
  {id:"r6",name:"Mary Anne",date:"Feb 2026",stars:5,txt:"Gary is a great host and very accomodating. The place is lovely. Best recommended and will surely book again. Thank you Gary and Godbless."}
 ];
-var KB=[
- {k:["price","cost","rate","how much"],a:"Monthly stays start at $"+MONTHLY_BASE+"/mo (10% off for two months or more). Nightly stays are $"+NIGHTLY_BASE+"/night. Direct booking means no service markup."},
- {k:["monthly","month","long"],a:"Monthly stay is our default rhythm — quiet, worked-from, weekly cleaning optional. Pick a start month on the calendar and we’ll hold it for 72 hours while you confirm."},
- {k:["book","reserve","request"],a:"Use “Request this stay” — it fills a request from your calendar selection. A human confirms by email, usually same day. Nothing is charged on the site."},
- {k:["calendar","available","free","open"],a:"The calendar is live and ours: booked months/night-ranges show struck through. Anything open is truly open — we hold what you select for 72 hours."},
-
- {k:["wifi","work","desk","internet"],a:"Fiber wifi plus a real desk setup and monitor arm. Half our monthly guests work remotely; the shore is the office view."},
- {k:["check","key","arrive","leave"],a:"Check-in from 3pm, check-out by 11am. Monthly guests get a flexible key handoff and a storage shelf for the season."},
- {k:["park","car"],a:"Free parking in the carport. The beach and downtown Ocean Shores are close by."},
- {k:["area","beach","shore","do"],a:"You’re close to the beach and downtown Ocean Shores: sunrise walks on the shore path, and markets and ferries nearby."},
- {k:["cancel","refund","change"],a:"Monthly: free changes up to 14 days out; nightly: free up to 72 hours. Tell the concierge and a human confirms."},
- {k:["review","share"],a:"Every review card has its own share link — copy one and send it; the reader lands on this page at the reviews section."},
- {k:["expedia","airbnb","platform","marketplace"],a:"We list on shore-distribution channels as they open. Direct stays always keep the best rate and first pick of the calendar."}
 ];
-var CHIPS=["Monthly rates?","Is it wifi-workable?","Check availability"];
 
 /* ---------- helpers ---------- */
 function $(id){return document.getElementById(id)}
@@ -436,33 +409,11 @@ function renderReviews(){
   }).join("");
 }
 
-/* ---------- concierge agent ---------- */
-function chatAdd(who,txt){var d=document.createElement("div");d.className="msg "+who;d.textContent=txt;$("chat-log").appendChild(d);$("chat-log").scrollTop=1e9}
-function answer(q){
-  var low=q.toLowerCase();
-  for(var i=0;i<KB.length;i++){for(var j=0;j<KB[i].k.length;j++){if(low.indexOf(KB[i].k[j])>=0)return KB[i].a}}
-  if(low.indexOf("avail")>=0||low.indexOf("open")>=0||low.indexOf("free")>=0){
-    return MODE==="monthly"
-      ? "Open months right now: everything except "+BOOKED_MONTHS.join(", ")+". Pick one on the calendar and I’ll hold it 72 hours."
-      : "Open nights are anything not struck through on the calendar. Click check-in then check-out and the price card totals it.";
-  }
-  return "Good question — the concierge handles the common ones (rates, wifi, pets, check-in, availability). For anything bespoke, use “Book direct” and a human answers same day.";
-}
-function chatSend(){
-  var v=$("chat-in").value.trim();if(!v)return;$("chat-in").value="";
-  chatAdd("me",v);
-  setTimeout(function(){chatAdd("bot",answer(v))},450);
-}
-function renderChips(){
-  $("chips").innerHTML=CHIPS.map(function(c){return '<button onclick="chatAdd(\'me\',\''+c+'\');setTimeout(function(){chatAdd(\'bot\',answer(\''+c+'\'))},350)">'+c+"</button>"}).join("");
-}
-
 /* ---------- boot ---------- */
 (function(){
   var h=location.hash||"";
   if(h.indexOf("#review-")===0){setTimeout(function(){var el=document.querySelector(h);el&&el.scrollIntoView()},300)}
-  renderCal();renderPrice();renderReviews();renderChips();
-  chatAdd("bot","Hi — concierge for OceanShoresCabin. Ask about rates, wifi, pets, or availability; I’ll fetch a human for the rest. The shore is quiet today.");
+  renderCal();renderPrice();renderReviews();
 })();
 </script>
 </body>
