@@ -158,7 +158,7 @@ function loadRates(){
   }).catch(function(){toast("Could not load rates")});
 }
 function saveRates(){
-  var disc=Math.round((+$("r-d").value)/1000)/1000;
+  var pd=+$("r-d").value; var disc=isFinite(pd)?Math.round(pd*10)/1000:0;
   rest("/rest/v1/rates?id=eq.1",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({monthly_base:+$("r-m").value,nightly_base:+$("r-n").value,monthly_discount:disc,updated_at:new Date().toISOString()})})
     .then(function(r){
       if(!r.ok)return r.json().then(function(j){throw new Error(j.message||j.hint||"Save failed")});
