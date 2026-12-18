@@ -116,11 +116,14 @@
 
   function mountStripe(res) {
     if (typeof Stripe !== "function") { showError("The secure payment form didn't load. Please refresh the page."); return; }
-    var stripe = Stripe(res.publishableKey);
-    var checkout = stripe.initCheckoutElementsSdk({
+    var stripe, checkout;
+    try {
+    stripe = Stripe(res.publishableKey);
+    checkout = stripe.initCheckoutElementsSdk({
       clientSecret: res.clientSecret,
       elementsOptions: { appearance: APPEARANCE }
     });
+    } catch (err) { showError("Payment setup error: " + (err && err.message ? err.message : err)); return; }
     var actionsPromise = checkout.loadActions();
 
     checkout.on("change", function (session) {
@@ -133,8 +136,16 @@
       if (!$("pay-btn").classList.contains("busy")) $("pay-btn").disabled = !session.canConfirm;
     });
 
-    checkout.createPaymentElement().mount("#payment-element");
+    var pe = checkout.createPaymentElement();
+    pe.on && pe.on("loaderror", function (ev) {
+      showError("The card form couldn't load: " + ((ev && ev.error && ev.error.message) || "unknown error") + ". Please refresh.");
+    });
+    pe.mount("#payment-element");
+    var ready = false;
+    pe.on && pe.on("ready", function () { ready = true; });
+    setTimeout(function () { if (!ready) showError("The card form is taking too long to load. Please refresh the page; if it keeps happening, send us a screenshot."); }, 15000);
 
+    actionsPromise.catch(function (err) { showError("Payment setup error: " + (err && err.message ? err.message : err)); });
     actionsPromise.then(function (r) {
       if (r.type === "error") { showError(r.error.message); return; }
       var s = r.actions.getSession();
