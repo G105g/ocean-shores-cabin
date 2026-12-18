@@ -52,6 +52,14 @@ tr:hover td{background:rgba(124,92,255,.06)}
 .hidden{display:none}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 a{color:var(--teal)}
+textarea{background:var(--bg2);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:9px 11px;font:inherit;width:100%;resize:vertical}
+.hint{color:var(--ink-dim);font-size:.82rem;margin-top:8px}
+.offer-ok{margin-top:14px;border:1px solid var(--teal);border-radius:12px;padding:14px;background:rgba(45,212,191,.07)}
+.offer-ok input{margin:8px 0 4px;font-family:ui-monospace,Consolas,monospace;font-size:.85rem}
+.modal{position:fixed;inset:0;background:rgba(5,7,14,.7);display:flex;align-items:center;justify-content:center;padding:18px;z-index:8}
+.modal.hidden{display:none}
+.mbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;width:100%;max-width:440px}
+.mbox h2{font-size:1.05rem;margin-bottom:6px;color:var(--mint)}
 @media(max-width:640px){table{display:block;overflow-x:auto}}
 </style>
 </head>
@@ -107,6 +115,35 @@ a{color:var(--teal)}
       <div class="chips" id="nights"></div>
     </div>
 
+    <div class="card" id="offer-card">
+      <h2>New custom offer <span style="color:var(--ink-dim);font-weight:400;font-size:.8rem">(like an Airbnb special offer: your price, a pay link to send)</span></h2>
+      <form onsubmit="return createOffer(event)">
+        <div class="row">
+          <div><label for="o-name">Guest name</label><input id="o-name" required autocomplete="off"></div>
+          <div><label for="o-email">Guest email</label><input id="o-email" type="email" required autocomplete="off"></div>
+          <div><label for="o-phone">Phone (optional)</label><input id="o-phone" autocomplete="off"></div>
+        </div>
+        <div class="row">
+          <div><label for="o-kind">Stay type</label>
+            <select id="o-kind" onchange="offerUI()"><option value="months">Months</option><option value="nights">Nights</option></select></div>
+          <div class="o-m"><label for="o-month">First month</label><input id="o-month" type="month" onchange="offerUI()"></div>
+          <div class="o-m"><label for="o-months">How many months</label><input id="o-months" type="number" min="1" max="12" value="1" oninput="offerUI()"></div>
+          <div class="o-n hidden"><label for="o-in">Check-in</label><input id="o-in" type="date" onchange="offerUI()"></div>
+          <div class="o-n hidden"><label for="o-out">Check-out</label><input id="o-out" type="date" onchange="offerUI()"></div>
+          <div style="max-width:110px"><label for="o-guests">Guests</label><input id="o-guests" type="number" min="1" max="12" value="1"></div>
+        </div>
+        <div class="row">
+          <div class="o-bill hidden"><label for="o-bill">Billing</label>
+            <select id="o-bill" onchange="offerUI()"><option value="monthly">Monthly, charged automatically</option><option value="upfront">All upfront</option></select></div>
+          <div><label for="o-price" id="o-price-l">Total price ($)</label><input id="o-price" type="number" min="0.5" step="0.01" required oninput="offerUI(true)"></div>
+          <div style="flex:2"><label for="o-note">Note the guest sees (optional)</label><input id="o-note" placeholder="e.g. Returning guest discount" maxlength="140"></div>
+        </div>
+        <p class="hint" id="o-sum">Pick the dates, then set your price. Your normal rate fills in automatically.</p>
+        <div style="margin-top:12px"><button class="btn primary" type="submit" id="o-go">Create offer &amp; get pay link</button></div>
+      </form>
+      <div id="o-result"></div>
+    </div>
+
     <div class="card">
       <h2>Guest requests <span style="color:var(--ink-dim);font-weight:400;font-size:.8rem" id="bcount"></span></h2>
       <div style="margin-bottom:10px"><button class="btn" onclick="loadBookings()">Refresh</button></div>
@@ -115,6 +152,11 @@ a{color:var(--teal)}
         <tbody id="brows"></tbody>
       </table>
     </div>
+  </div>
+</div>
+<div class="modal hidden" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="mbox"><h2 id="m-title"></h2><div id="m-body"></div>
+    <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" id="m-ok">Save</button></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -166,7 +208,7 @@ function loadRates(){
   rest("/rest/v1/rates?id=eq.1&select=*").then(function(r){return r.json()}).then(function(r){
     if(r&&r[0]){$("r-m").value=r[0].monthly_base;$("r-n").value=r[0].nightly_base;syncDisc();
       $("r-ls").value=Math.round((+r[0].long_stay_discount||0)*1000)/10;
-      if(r[0].multi_month_billing)$("r-bill").value=r[0].multi_month_billing;}
+      if(r[0].multi_month_billing){$("r-bill").value=r[0].multi_month_billing;$("o-bill").value=r[0].multi_month_billing;}offerUI();}
   }).catch(function(){toast("Could not load rates")});
 }
 function saveRates(){
@@ -243,7 +285,13 @@ function payCell(b){
   if(ps==="unpaid"&&b.status!=="declined")h+=(b.status==="confirmed"?"":"<br>")+"<button class='btn mini' onclick='customDeal(\""+b.id+"\")'>Custom deal</button>";
   return h;
 }
-function copyPay(id){var u=payLink(BOOKINGS[id]);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast("Pay link copied")},function(){prompt("Copy this pay link:",u)})}
+function copyText(u,okMsg){
+  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast(okMsg||"Copied")},function(){
+    openModal("Copy this pay link","<input id='m-link' readonly value='"+esc(u)+"' onclick='this.select()'><p class='hint'>Select it and press Ctrl+C.</p>",function(){closeModal()},"Done");
+    setTimeout(function(){var i=$("m-link");if(i){i.focus();i.select()}},50);
+  });
+}
+function copyPay(id){copyText(payLink(BOOKINGS[id]),"Pay link copied")}
 function emailPay(id){
   var b=BOOKINGS[id],first=(b.name||"").split(" ")[0]||"there",monthly=b.billing==="monthly"&&(b.stay_months||0)>=2;
   var monthly2=monthly;var amt=monthly2?money(b.monthly_cents||Math.round(b.amount_due_cents/b.stay_months))+" per month for "+b.stay_months+" months (first month due now)":money(b.amount_due_cents);
@@ -252,18 +300,98 @@ function emailPay(id){
   location.href="mailto:"+encodeURIComponent(b.email||"")+"?subject="+encodeURIComponent("Your OceanShoresCabin stay is confirmed: payment link")+"&body="+encodeURIComponent(body);
 }
 function isMonthly(b){return (b.stay_months||0)>=2&&((b.billing||$("r-bill").value)==="monthly")}
+function openModal(title,html,onOk,okLabel){
+  $("m-title").textContent=title;$("m-body").innerHTML=html;$("m-ok").textContent=okLabel||"Save";
+  $("m-ok").onclick=onOk;$("modal").classList.remove("hidden");
+}
+function closeModal(){$("modal").classList.add("hidden");$("m-body").innerHTML=""}
+function dollarsToCents(v){var c=Math.round(parseFloat(String(v||"").replace(/[$,\s]/g,""))*100);return isFinite(c)?c:NaN}
 function customDeal(id){
   var b=BOOKINGS[id],monthly=isMonthly(b);
   var cur=b.amount_due_cents!=null?(monthly?(b.monthly_cents||Math.round(b.amount_due_cents/b.stay_months)):b.amount_due_cents):null;
-  var v=prompt("Custom deal for "+(b.name||"this guest")+"\n\n"+(monthly?"Price per month in $ (charged "+b.stay_months+" times):":"Total price for the whole stay in $:"),cur!=null?(cur/100):"");
-  if(v==null)return;var c=Math.round(parseFloat(String(v).replace(/[$,]/g,""))*100);
-  if(!(c>=50))return toast("Enter an amount of at least $0.50");
-  var note=prompt("Optional note the guest will see (e.g. \"Returning guest discount\"). Leave blank for none:",b.deal_note||"");
-  if(note==null)return;
-  var patch={amount_due_cents:monthly?c*b.stay_months:c,monthly_cents:monthly?c:null,billing:monthly?"monthly":"upfront",
-             deal_note:note.trim()||null,status:"confirmed"};
-  rest("/rest/v1/bookings?id=eq."+id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify(patch)})
-    .then(function(r){toast(r.ok?"Deal saved and confirmed. Now send the pay link":"Update failed");loadBookings()});
+  openModal("Custom deal for "+(b.name||"this guest"),
+    "<label for='m-price'>"+(monthly?"Price per month in $ (charged "+esc(b.stay_months)+" times)":"Total price for the whole stay in $")+"</label>"+
+    "<input id='m-price' type='number' min='0.5' step='0.01' value='"+(cur!=null?esc(cur/100):"")+"'>"+
+    "<label for='m-note'>Note the guest sees (optional)</label><input id='m-note' maxlength='140' placeholder='e.g. Returning guest discount' value='"+esc(b.deal_note||"")+"'>",
+    function(){
+      var c=dollarsToCents($("m-price").value);
+      if(!(c>=50))return toast("Enter an amount of at least $0.50");
+      var note=$("m-note").value.trim();
+      var patch={amount_due_cents:monthly?c*b.stay_months:c,monthly_cents:monthly?c:null,billing:monthly?"monthly":"upfront",
+                 deal_note:note||null,status:"confirmed"};
+      rest("/rest/v1/bookings?id=eq."+id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify(patch)})
+        .then(function(r){closeModal();toast(r.ok?"Deal saved and confirmed. Now send the pay link":"Update failed");loadBookings()});
+    },"Save deal");
+  setTimeout(function(){var i=$("m-price");if(i)i.focus()},50);
+}
+/* ---------- new custom offer (no guest request needed) ---------- */
+var OFFER_TOUCHED=false, QUOTE_SEQ=0;
+function offerStay(){
+  var kind=$("o-kind").value;
+  if(kind==="months"){
+    var m=$("o-month").value,n=Math.max(1,Math.min(12,parseInt($("o-months").value,10)||1));
+    return {kind:kind,ok:!!m,check_in:m?m+"-01":null,check_out:null,stay_months:n,stay_nights:null};
+  }
+  var a=$("o-in").value,b=$("o-out").value,nn=(a&&b)?Math.round((new Date(b)-new Date(a))/864e5):0;
+  return {kind:kind,ok:nn>0,check_in:a||null,check_out:b||null,stay_months:null,stay_nights:nn>0?nn:null};
+}
+function offerMonthly(st){return st.kind==="months"&&st.stay_months>=2&&$("o-bill").value==="monthly"}
+function offerUI(priceEdited){
+  if(priceEdited)OFFER_TOUCHED=true;
+  var st=offerStay(),months=st.kind==="months";
+  Array.prototype.forEach.call(document.querySelectorAll(".o-m"),function(e){e.classList.toggle("hidden",!months)});
+  Array.prototype.forEach.call(document.querySelectorAll(".o-n"),function(e){e.classList.toggle("hidden",months)});
+  document.querySelector(".o-bill").classList.toggle("hidden",!(months&&st.stay_months>=2));
+  var monthly=offerMonthly(st);
+  $("o-price-l").textContent=monthly?"Price per month ($)":"Total price for the whole stay ($)";
+  if(!priceEdited&&!OFFER_TOUCHED&&st.ok){
+    var seq=++QUOTE_SEQ;
+    rest("/rest/v1/rpc/osc_quote",{method:"POST",body:JSON.stringify({p_months:st.stay_months,p_nights:st.stay_nights})})
+      .then(function(r){return r.ok?r.json():null}).then(function(q){
+        if(seq!==QUOTE_SEQ||OFFER_TOUCHED)return;q=Array.isArray(q)?q[0]:q;if(!q)return;
+        var c=offerMonthly(offerStay())?(q.monthly_cents||Math.round(q.total_cents/st.stay_months)):q.total_cents;
+        if(c!=null){$("o-price").value=(c/100).toFixed(c%100?2:0);offerSummary()}
+      }).catch(function(){});
+  }
+  offerSummary();
+}
+function offerSummary(){
+  var st=offerStay(),c=dollarsToCents($("o-price").value),t;
+  if(!st.ok)t="Pick the dates, then set your price. Your normal rate fills in automatically.";
+  else if(!(c>=50))t="Enter a price of at least $0.50.";
+  else if(offerMonthly(st))t="Guest pays "+money(c)+" now, then "+money(c)+" each month, "+st.stay_months+" payments in total ("+money(c*st.stay_months)+"). Charged automatically.";
+  else t="Guest pays "+money(c)+" once"+(st.kind==="nights"?" for "+st.stay_nights+" night"+(st.stay_nights>1?"s":""):" for "+st.stay_months+" month"+(st.stay_months>1?"s":""))+".";
+  $("o-sum").textContent=t+" Dates are blocked once they pay.";
+}
+function createOffer(ev){
+  ev.preventDefault();
+  var st=offerStay(),c=dollarsToCents($("o-price").value);
+  if(!st.ok)return toast(st.kind==="months"?"Pick the first month":"Pick check-in and a later check-out"),false;
+  if(!(c>=50))return toast("Enter a price of at least $0.50"),false;
+  var monthly=offerMonthly(st),note=$("o-note").value.trim();
+  var row={name:$("o-name").value.trim(),email:$("o-email").value.trim(),phone:$("o-phone").value.trim()||null,
+    check_in:st.check_in,check_out:st.check_out,stay_months:st.stay_months,stay_nights:st.stay_nights,
+    guests:Math.max(1,parseInt($("o-guests").value,10)||1),message:"Custom offer created in the host desk",
+    status:"confirmed",amount_due_cents:monthly?c*st.stay_months:c,monthly_cents:monthly?c:null,
+    billing:monthly?"monthly":"upfront",deal_note:note||null};
+  $("o-go").disabled=true;
+  rest("/rest/v1/bookings?select=id,name,email,phone,check_in,check_out,stay_nights,stay_months,guests,status,message,created_at,pay_token,amount_due_cents,monthly_cents,billing,payment_status,paid_cents,months_paid,deal_note",
+       {method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(row)})
+    .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})})
+    .then(function(r){
+      $("o-go").disabled=false;
+      if(!r.ok)throw new Error((r.j&&(r.j.message||r.j.hint))||"Could not create the offer");
+      var b=Array.isArray(r.j)?r.j[0]:r.j;BOOKINGS[b.id]=b;
+      $("o-result").innerHTML="<div class='offer-ok'><b>Offer ready for "+esc(b.name)+".</b> Send them this pay link:"+
+        "<input readonly value='"+esc(payLink(b))+"' onclick='this.select()'>"+
+        "<button class='btn mini' onclick='copyPay(\""+b.id+"\")'>Copy pay link</button>"+
+        "<button class='btn mini' onclick='emailPay(\""+b.id+"\")'>Email it to "+esc(b.email)+"</button>"+
+        "<p class='hint'>It's also listed under Guest requests, where you can change the price or delete it until they pay.</p></div>";
+      ["o-name","o-email","o-phone","o-price","o-note"].forEach(function(i){$(i).value=""});OFFER_TOUCHED=false;offerSummary();
+      loadBookings();
+    })
+    .catch(function(e){$("o-go").disabled=false;toast(e.message)});
+  return false;
 }
 function setStatus(id,st){
   rest("/rest/v1/bookings?id=eq."+id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:st})})
