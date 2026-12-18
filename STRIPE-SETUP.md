@@ -58,6 +58,18 @@ Send yourself a request on the site → confirm it in the host desk → **Copy p
 ## 8. Go live
 After Stripe activation is done, create a **live** restricted key and a **live** webhook (same events and URL), then swap the three Stripe secrets in Supabase for the live values. No code changes are needed.
 
+## 9. Email alerts for new requests → originfitllc@gmail.com
+1. Sign up at **resend.com** *using originfitllc@gmail.com* (free). Create an **API key** (`re_…`).
+   Resend's test sender only delivers to the address you signed up with, which is exactly what we want here.
+2. Deploy: `npx supabase functions deploy notify-host --no-verify-jwt`
+3. Supabase → Edge Functions → **Secrets** → add `RESEND_API_KEY` (the `re_…` key), `HOST_EMAIL` = `originfitllc@gmail.com`,
+   and `NOTIFY_SECRET` = any long random string (for example, mash the keyboard for 30+ characters).
+4. Supabase → Database → **Webhooks** → Create: table `bookings`, event **Insert**, type **Supabase Edge Function** → `notify-host`,
+   and add an HTTP header `x-notify-secret` with the same value as `NOTIFY_SECRET`.
+5. Test: send a request on the site. The email arrives within seconds, and Reply goes straight to the guest.
+
+**Payment alerts:** Stripe → Settings → **Communication preferences** → turn on emails for *Successful payments* (and disputes).
+
 ## Notes
 - **Taxes:** stays under 30 nights in Washington may owe state and local sales/lodging tax. Nothing is added automatically. Ask your accountant; Stripe Tax needs a registration before it collects anything.
 - **Refunds:** issue them in the Stripe Dashboard. The host desk updates by itself.
