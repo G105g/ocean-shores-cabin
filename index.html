@@ -251,42 +251,43 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font
 <script>
 "use strict";
 /* ---------- state ---------- */
-var MODE="monthly", VIEW=0, SEL={month:null, start:null, end:null};
+var MODE="monthly", VIEW=0, SEL={month:null, start:null, end:null, months:1};
 var SB_URL="https://pdprtrixbrfdkwyppkca.supabase.co", SB_KEY="sb_publishable_9p7qOLfRXvacWlmpZwvRmQ_ZX7V6M9w";
-var MONTHLY_BASE=2400, NIGHTLY_BASE=129, MONTH_DISCOUNT=0.10;
+var MONTHLY_BASE=1950, NIGHTLY_BASE=80, LONG_STAY_DISCOUNT=0; // offline fallbacks; live values load from Supabase
+/* Same formula as osc_quote() in the database, which locks the price when a stay is confirmed. */
+function monthCents(n){var k=n>=2?Math.round(LONG_STAY_DISCOUNT*1000):0;return Math.round(MONTHLY_BASE*100*(1000-k)/1000)}
+function fmtCents(c){return "$"+(c/100).toLocaleString("en-US",{minimumFractionDigits:c%100?2:0,maximumFractionDigits:2})}
 var BOOKED_MONTHS=["2026-12","2027-02","2027-05"];           // fully-booked months
 var BOOKED_NIGHTS={"2026-12-14":4,"2027-01-08":3,"2027-03-02":5,"2027-04-19":2}; // start -> nights
-var PAYPAL_LINK=""; // owner: paste a PayPal Payment Link or paypal.me URL here; empty = invoice-by-email fallback
-function payTotal(){
-  if(MODE==="monthly"){var n=selMonths();var m=n*MONTHLY_BASE;if(n>=2)m*=(1-MONTH_DISCOUNT);return Math.round(m);}
-  if(SEL.start&&SEL.end){return Math.max(1,Math.round((new Date(SEL.end)-new Date(SEL.start))/864e5))*NIGHTLY_BASE;}
+function payTotalCents(){
+  if(MODE==="monthly"){var n=selMonths();return monthCents(n)*n;}
+  if(SEL.start&&SEL.end){return Math.max(1,Math.round((new Date(SEL.end)-new Date(SEL.start))/864e5))*Math.round(NIGHTLY_BASE*100);}
   return null;
 }
 function showPay(){
   var el=$("pay-panel");if(!el)return;
-  var t=payTotal();var total=t!=null?("$"+t.toLocaleString()):"—";
-  var subj="Stay payment — "+describeStay();
-  var href=PAYPAL_LINK||("mailto:learntollc@outlook.com?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(summaryText()+"\nTotal: "+total));
-  var label=PAYPAL_LINK?"Pay with PayPal":"Pay by invoice (email)";
+  var t=payTotalCents();var total=t!=null?fmtCents(t):"—";
   el.style.display="";
-  el.innerHTML='<h3 style="margin:0 0 6px">Next step — payment</h3>'+
-    '<div class="row"><span>Total</span><span>'+total+'</span></div>'+
-    '<div style="margin-top:10px"><a class="btn primary" style="text-decoration:none" href="'+href+'"'+(PAYPAL_LINK?' target="_blank" rel="noopener"':'')+'>'+label+'</a></div>'+
-    '<p class="note" style="margin:8px 0 0">Direct booking, no middleman fees. The PayPal button takes card or PayPal balance; invoice-by-email needs zero setup on our side and we send a secure payment link with the confirmation.</p>';
+  el.innerHTML='<h3 style="margin:0 0 6px">Request sent. Here\'s what happens next</h3>'+
+    '<div class="price"><div class="row"><span>Estimated total</span><span>'+total+'</span></div></div>'+
+    '<p class="note" style="margin:10px 0 0">1. We check the dates and confirm by email, usually the same day.<br>'+
+    '2. The email includes your secure payment link (card, Apple Pay or Google Pay), processed by Stripe.<br>'+
+    '3. Once paid, the dates are yours. Monthly stays of 2+ months can pay month by month.</p>';
 }
 /* live rates + blocks from Supabase; hardcoded values above are offline fallbacks */
 var liveNightSig=null;
 function loadLive(){
   var H={apikey:SB_KEY,Authorization:"Bearer "+SB_KEY};
   Promise.all([
-    fetch(SB_URL+"/rest/v1/rates?id=eq.1&select=monthly_base,nightly_base,monthly_discount",{headers:H}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}),
+    fetch(SB_URL+"/rest/v1/rates?id=eq.1&select=*",{headers:H}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}),
     fetch(SB_URL+"/rest/v1/blocked_months?select=ym",{headers:H}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}),
     fetch(SB_URL+"/rest/v1/blocked_nights?select=day,nights",{headers:H}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})
   ]).then(function(res){
     var changed=false;
     if(res[0]&&res[0][0]){
-      var nb=+res[0][0].monthly_base,nn=+res[0][0].nightly_base,nd=+res[0][0].monthly_discount;
-      if(nb!==MONTHLY_BASE||nn!==NIGHTLY_BASE||nd!==MONTH_DISCOUNT){MONTHLY_BASE=nb;NIGHTLY_BASE=nn;MONTH_DISCOUNT=nd;changed=true;}
+      // monthly_discount is the host desk's "monthly vs 30 nights" figure — informational only, not applied here.
+      var nb=+res[0][0].monthly_base,nn=+res[0][0].nightly_base,nd=+(res[0][0].long_stay_discount||0);
+      if(nb!==MONTHLY_BASE||nn!==NIGHTLY_BASE||nd!==LONG_STAY_DISCOUNT){MONTHLY_BASE=nb;NIGHTLY_BASE=nn;LONG_STAY_DISCOUNT=nd;changed=true;}
     }
     if(res[1]){
       var sig=res[1].map(function(x){return x.ym}).sort().join(",");
@@ -358,7 +359,8 @@ function renderCal(){
 function monthAfter(a,b){return (parseInt(b.slice(0,4))-parseInt(a.slice(0,4)))*12+(parseInt(b.slice(5))-parseInt(a.slice(5)))}
 function monthBefore(a,b){return monthAfter(b,a)}
 function endMonthOf(start,n){n=n||selMonths();var p=start.split("-");var t=new Date(parseInt(p[0]),parseInt(p[1])-1+n-1,1);return ym(t.getFullYear(),t.getMonth())}
-function selMonths(){var el=$("p-months");return el?parseInt(el.value):1}
+function selMonths(){return SEL.months||1}
+function setMonths(v){SEL.months=parseInt(v,10)||1;renderCal();renderPrice()}
 function pick(key){
   if(MODE==="monthly"){
     var mk=key.slice(0,7);
@@ -379,15 +381,15 @@ function renderPrice(){
     var n=selMonths();var start=SEL.month||monthName(new Date()).split(" ")[3]+"-"+String(new Date().getMonth()+1).padStart(2,"0");
     rows.push(["Start month",SEL.month||"— pick on calendar —"]);
     rows.push(["Length",n+" month"+(n>1?"s":"")]);
-    var m=n*MONTHLY_BASE; if(n>=2)m*= (1-MONTH_DISCOUNT);
-    rows.push(["Rate","$"+MONTHLY_BASE+"/mo"+(n>=2?" −"+Math.round(MONTH_DISCOUNT*100)+"% long-stay":"")]);
-    rows.push(["Total","$"+Math.round(m).toLocaleString()]);
+    var per=monthCents(n), disc=n>=2&&LONG_STAY_DISCOUNT>0;
+    rows.push(["Rate",fmtCents(per)+"/mo"+(disc?" (−"+Math.round(LONG_STAY_DISCOUNT*1000)/10+"% long-stay)":"")]);
+    rows.push(["Total",fmtCents(per*n)]);
     if(!SEL.month)rows.push(["Hold","72h hold once requested"]);
   }else{
     if(SEL.start&&SEL.end){
       var nights=Math.round((new Date(SEL.end)-new Date(SEL.start))/864e5);
       rows.push(["Check-in",SEL.start]);rows.push(["Check-out",SEL.end]);
-      rows.push(["Nights",nights]);rows.push(["Total","$"+(nights*NIGHTLY_BASE).toLocaleString()]);
+      rows.push(["Nights",nights]);rows.push(["Total",fmtCents(nights*Math.round(NIGHTLY_BASE*100))]);
     }else{
       rows.push(["Check-in",SEL.start||"— pick on calendar —"]);
       rows.push(["Check-out",SEL.end||"— then pick —"]);
@@ -395,7 +397,7 @@ function renderPrice(){
     }
   }
   var h="";rows.forEach(function(r){h+='<div class="row"><span>'+r[0]+"</span><span>"+r[1]+"</span></div>"});
-  if(MODE==="monthly")h+='<div style="margin-top:10px"><label for="p-months">Months</label><select id="p-months" onchange="renderCal();renderPrice()">'+[1,2,3,6,12].map(function(n){return '<option value="'+n+'">'+n+"</option>"}).join("")+"</select></div>";
+  if(MODE==="monthly")h+='<div style="margin-top:10px"><label for="p-months">Months</label><select id="p-months" onchange="setMonths(this.value)">'+[1,2,3,6,12].map(function(n){return '<option value="'+n+'"'+(n===selMonths()?" selected":"")+">"+n+"</option>"}).join("")+"</select></div>";
   $("price-rows").innerHTML=h;
   $("f-when")&&($("f-when").value=describeStay());
 }

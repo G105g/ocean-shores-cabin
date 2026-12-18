@@ -42,7 +42,11 @@ tr:hover td{background:rgba(124,92,255,.06)}
 .badge{border-radius:999px;padding:2px 10px;font-size:.75rem}
 .b-pending{background:rgba(245,158,11,.15);color:var(--amber)}
 .b-confirmed{background:rgba(52,211,153,.15);color:var(--ok)}
-.b-declined{background:rgba(248,113,113,.15);color:var(--bad)}
+.b-declined,.p-failed,.p-past_due,.p-disputed{background:rgba(248,113,113,.15);color:var(--bad)}
+.p-paid{background:rgba(52,211,153,.15);color:var(--ok)}
+.p-unpaid,.p-canceled,.p-refunded{background:rgba(154,161,185,.15);color:var(--ink-dim)}
+.p-processing,.p-partially_paid{background:rgba(45,212,191,.15);color:var(--mint)}
+.btn.mini{padding:4px 9px;font-size:.76rem;margin:4px 4px 0 0}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:11px 20px;font-size:.9rem;opacity:0;transition:.25s;max-width:90vw;z-index:9}
 .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
 .hidden{display:none}
@@ -73,9 +77,15 @@ a{color:var(--teal)}
       <div class="row">
         <div><label for="r-m">Monthly base ($/month)</label><input id="r-m" type="number" min="0" step="1"></div>
         <div><label for="r-n">Nightly base ($/night)</label><input id="r-n" type="number" min="0" step="1"></div>
-        <div><label for="r-d">Monthly discount (% off vs 30× nightly)</label><input id="r-d" type="number" min="0" max="90" step="0.1"></div>
+        <div><label for="r-d">Monthly vs 30 nights (% cheaper, info only)</label><input id="r-d" type="number" min="0" max="90" step="0.1"></div>
+      </div>
+      <div class="row" style="margin-top:4px">
+        <div><label for="r-ls">Long-stay discount, 2+ months (% off each month)</label><input id="r-ls" type="number" min="0" max="89" step="0.1" value="0"></div>
+        <div><label for="r-bill">Stays of 2+ months are paid…</label>
+          <select id="r-bill"><option value="monthly">Monthly, charged automatically</option><option value="upfront">All upfront</option></select></div>
         <div style="flex:0"><button class="btn primary" onclick="saveRates()">Save rates</button></div>
       </div>
+      <p class="sub" style="margin:10px 0 0">A stay's price locks when you mark it <b>confirmed</b>; later rate changes don't affect it.</p>
     </div>
 
     <div class="card">
@@ -101,7 +111,7 @@ a{color:var(--teal)}
       <h2>Guest requests <span style="color:var(--ink-dim);font-weight:400;font-size:.8rem" id="bcount"></span></h2>
       <div style="margin-bottom:10px"><button class="btn" onclick="loadBookings()">Refresh</button></div>
       <table>
-        <thead><tr><th>When</th><th>Guest</th><th>Stay</th><th>Party</th><th>Message</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>When</th><th>Guest</th><th>Stay</th><th>Party</th><th>Message</th><th>Status</th><th>Payment</th><th></th></tr></thead>
         <tbody id="brows"></tbody>
       </table>
     </div>
@@ -153,13 +163,17 @@ $("r-m").addEventListener("input",syncDisc);
 $("r-n").addEventListener("input",syncDisc);
 $("r-d").addEventListener("input",syncMonthly);
 function loadRates(){
-  rest("/rest/v1/rates?id=eq.1&select=monthly_base,nightly_base,monthly_discount").then(function(r){return r.json()}).then(function(r){
-    if(r&&r[0]){$("r-m").value=r[0].monthly_base;$("r-n").value=r[0].nightly_base;syncDisc();}
+  rest("/rest/v1/rates?id=eq.1&select=*").then(function(r){return r.json()}).then(function(r){
+    if(r&&r[0]){$("r-m").value=r[0].monthly_base;$("r-n").value=r[0].nightly_base;syncDisc();
+      $("r-ls").value=Math.round((+r[0].long_stay_discount||0)*1000)/10;
+      if(r[0].multi_month_billing)$("r-bill").value=r[0].multi_month_billing;}
   }).catch(function(){toast("Could not load rates")});
 }
 function saveRates(){
   var pd=+$("r-d").value; var disc=isFinite(pd)?Math.round(pd*10)/1000:0;
-  rest("/rest/v1/rates?id=eq.1",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({monthly_base:+$("r-m").value,nightly_base:+$("r-n").value,monthly_discount:disc,updated_at:new Date().toISOString()})})
+  rest("/rest/v1/rates?id=eq.1",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({monthly_base:+$("r-m").value,nightly_base:+$("r-n").value,monthly_discount:disc,
+      long_stay_discount:Math.min(0.89,Math.max(0,Math.round((+$("r-ls").value||0)*10)/1000)),
+      multi_month_billing:$("r-bill").value,updated_at:new Date().toISOString()})})
     .then(function(r){
       if(!r.ok)return r.json().then(function(j){throw new Error(j.message||j.hint||"Save failed")});
       try{localStorage.setItem("osc_rates_ts",String(Date.now()))}catch(e){}
@@ -196,16 +210,60 @@ function delNight(day){
     .then(function(){toast("Nights unblocked");loadBlocks()});
 }
 function loadBookings(){
-  rest("/rest/v1/bookings?select=id,name,email,phone,check_in,check_out,stay_nights,stay_months,guests,status,message,created_at&order=created_at.desc&limit=100")
+  rest("/rest/v1/bookings?select=id,name,email,phone,check_in,check_out,stay_nights,stay_months,guests,status,message,created_at,pay_token,amount_due_cents,monthly_cents,billing,payment_status,paid_cents,months_paid,deal_note&order=created_at.desc&limit=100")
     .then(function(r){return r.json()}).then(function(r){
-      if(!Array.isArray(r)){toast("Could not load requests");return}
+      if(!Array.isArray(r)){toast("Could not load requests (has the payments SQL been run?)");return}
+      BOOKINGS={};r.forEach(function(b){BOOKINGS[b.id]=b});
       $("bcount").textContent="· "+r.length+" newest";
       $("brows").innerHTML=r.map(function(b){
         var when=(b.created_at||"").slice(0,16).replace("T"," ");
         var stay=(b.check_in||"?")+" → "+(b.check_out||"?")+(b.stay_nights?" ("+b.stay_nights+"n)":"")+(b.stay_months?" ("+b.stay_months+" mo)":"");
-        return "<tr><td>"+esc(when)+"</td><td>"+esc(b.name)+"<br><span style='color:var(--ink-dim)'>"+esc(b.email)+"</span><br><span style='color:var(--ink-dim)'>"+esc(b.phone||"")+"</span></td><td>"+esc(stay)+"</td><td>"+esc(b.guests||1)+"</td><td class='msg' title='"+esc(b.message)+"'>"+esc(b.message||"")+"</td><td><span class='badge b-"+esc(b.status)+"'>"+esc(b.status)+"</span></td><td><select onchange='setStatus(\""+b.id+"\",this.value)' style='width:auto;padding:4px 6px'><option value='pending'>pending</option><option value='confirmed'>confirmed</option><option value='declined'>declined</option></select><br><button class='btn danger' style='margin-top:6px' onclick='delBooking(\""+b.id+"\")'>delete</button></td></tr>";
-      }).join("")||"<tr><td colspan=7 style='color:var(--ink-dim)'>No requests yet.</td></tr>";
+        var opts=["pending","confirmed","declined"].map(function(s){return "<option value='"+s+"'"+(s===b.status?" selected":"")+">"+s+"</option>"}).join("");
+        return "<tr><td>"+esc(when)+"</td><td>"+esc(b.name)+"<br><span style='color:var(--ink-dim)'>"+esc(b.email)+"</span><br><span style='color:var(--ink-dim)'>"+esc(b.phone||"")+"</span></td><td>"+esc(stay)+"</td><td>"+esc(b.guests||1)+"</td><td class='msg' title='"+esc(b.message)+"'>"+esc(b.message||"")+"</td><td><span class='badge b-"+esc(b.status)+"'>"+esc(b.status)+"</span></td><td>"+payCell(b)+"</td><td><select onchange='setStatus(\""+b.id+"\",this.value)' style='width:auto;padding:4px 6px'>"+opts+"</select><br><button class='btn danger' style='margin-top:6px' onclick='delBooking(\""+b.id+"\")'>delete</button></td></tr>";
+      }).join("")||"<tr><td colspan=8 style='color:var(--ink-dim)'>No requests yet.</td></tr>";
     }).catch(function(){toast("Could not load requests")});
+}
+/* ---------- payments (Stripe) ---------- */
+var BOOKINGS={}, SITE="https://oceanshorescabin.com";
+function money(c){return c==null?"—":"$"+(c/100).toLocaleString("en-US",{minimumFractionDigits:c%100?2:0,maximumFractionDigits:2})}
+function payLink(b){return SITE+"/pay.html?t="+b.pay_token}
+function payCell(b){
+  if(!b.pay_token)return "<span style='color:var(--ink-dim)'>run payments SQL</span>";
+  var ps=b.payment_status||"unpaid", monthly=b.billing==="monthly"&&(b.stay_months||0)>=2;
+  var h="<span class='badge p-"+esc(ps)+"'>"+esc(ps.replace("_"," "))+"</span>";
+  if(b.amount_due_cents!=null){
+    h+="<br>"+(monthly?esc(money(b.monthly_cents||Math.round(b.amount_due_cents/b.stay_months)))+"/mo × "+esc(b.stay_months):esc(money(b.amount_due_cents)));
+    if(b.paid_cents)h+="<br><span style='color:var(--ink-dim)'>paid "+esc(money(b.paid_cents))+(monthly?" · "+esc(b.months_paid)+"/"+esc(b.stay_months)+" mo":"")+"</span>";
+  }else if(b.status!=="confirmed"){h+="<br><span style='color:var(--ink-dim)'>price locks on confirm</span>"}
+  if(b.deal_note)h+="<br><span style='color:var(--mint)'>★ "+esc(b.deal_note)+"</span>";
+  if(b.status==="confirmed"&&ps!=="paid"&&ps!=="refunded"){
+    h+="<br><button class='btn mini' onclick='copyPay(\""+b.id+"\")'>Copy pay link</button>"+
+       "<button class='btn mini' onclick='emailPay(\""+b.id+"\")'>Email link</button>";
+  }
+  if(ps==="unpaid"&&b.status!=="declined")h+=(b.status==="confirmed"?"":"<br>")+"<button class='btn mini' onclick='customDeal(\""+b.id+"\")'>Custom deal</button>";
+  return h;
+}
+function copyPay(id){var u=payLink(BOOKINGS[id]);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast("Pay link copied")},function(){prompt("Copy this pay link:",u)})}
+function emailPay(id){
+  var b=BOOKINGS[id],first=(b.name||"").split(" ")[0]||"there",monthly=b.billing==="monthly"&&(b.stay_months||0)>=2;
+  var monthly2=monthly;var amt=monthly2?money(b.monthly_cents||Math.round(b.amount_due_cents/b.stay_months))+" per month for "+b.stay_months+" months (first month due now)":money(b.amount_due_cents);
+  var body="Hi "+first+",\n\nGood news, your stay at OceanShoresCabin is confirmed!\n\n"+(b.deal_note?"Special offer: "+b.deal_note+"\n":"")+"Amount: "+amt+"\nPay securely here (card, Apple Pay or Google Pay):\n"+payLink(b)+
+    "\n\nWe hold the dates for 72 hours. Once you've paid, they're yours.\n\nSee you at the shore,\nOceanShoresCabin";
+  location.href="mailto:"+encodeURIComponent(b.email||"")+"?subject="+encodeURIComponent("Your OceanShoresCabin stay is confirmed: payment link")+"&body="+encodeURIComponent(body);
+}
+function isMonthly(b){return (b.stay_months||0)>=2&&((b.billing||$("r-bill").value)==="monthly")}
+function customDeal(id){
+  var b=BOOKINGS[id],monthly=isMonthly(b);
+  var cur=b.amount_due_cents!=null?(monthly?(b.monthly_cents||Math.round(b.amount_due_cents/b.stay_months)):b.amount_due_cents):null;
+  var v=prompt("Custom deal for "+(b.name||"this guest")+"\n\n"+(monthly?"Price per month in $ (charged "+b.stay_months+" times):":"Total price for the whole stay in $:"),cur!=null?(cur/100):"");
+  if(v==null)return;var c=Math.round(parseFloat(String(v).replace(/[$,]/g,""))*100);
+  if(!(c>=50))return toast("Enter an amount of at least $0.50");
+  var note=prompt("Optional note the guest will see (e.g. \"Returning guest discount\"). Leave blank for none:",b.deal_note||"");
+  if(note==null)return;
+  var patch={amount_due_cents:monthly?c*b.stay_months:c,monthly_cents:monthly?c:null,billing:monthly?"monthly":"upfront",
+             deal_note:note.trim()||null,status:"confirmed"};
+  rest("/rest/v1/bookings?id=eq."+id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify(patch)})
+    .then(function(r){toast(r.ok?"Deal saved and confirmed. Now send the pay link":"Update failed");loadBookings()});
 }
 function setStatus(id,st){
   rest("/rest/v1/bookings?id=eq."+id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:st})})

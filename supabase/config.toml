@@ -1,0 +1,11 @@
+# Only the per-function settings this project needs.
+# Both functions do their own checks (pay token / Stripe signature), and the site uses the new
+# sb_publishable_ keys, which the platform JWT check doesn't understand — so it stays off.
+[functions.create-checkout]
+verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.notify-host]
+verify_jwt = false

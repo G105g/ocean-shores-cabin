@@ -29,3 +29,10 @@ Private ocean-shore cabin, booked direct. **Monthly stay first**, nightly availa
 
 ## Change log
 - 2026-12-06: MVP built and published (this folder = source of truth)
+## Payments (Stripe) — added 2026-12-18
+- `pay.html` + `pay.js`: guest payment page (Stripe Payment Element, styled like the site)
+- `supabase/functions/create-checkout`, `supabase/functions/stripe-webhook`: server side (secrets live in Supabase only)
+- `supabase/migrations/20261218000000_stripe_payments.sql`: run once before deploying
+- Host desk: price locks on "confirmed"; Copy/Email pay link; payment status per request
+- Fixed: Months dropdown reset to 1 (multi-month requests were saved as 1 month); 2+ month discount no longer reuses the "monthly vs nightly" figure
+- Setup steps: see `STRIPE-SETUP.md`
