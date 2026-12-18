@@ -210,7 +210,7 @@ function delNight(day){
     .then(function(){toast("Nights unblocked");loadBlocks()});
 }
 function loadBookings(){
-  rest("/rest/v1/bookings?select=id,name,email,phone,check_in,check_out,stay_nights,stay_months,guests,status,message,created_at,pay_token,amount_due_cents,monthly_cents,billing,payment_status,paid_cents,months_paid&order=created_at.desc&limit=100")
+  rest("/rest/v1/bookings?select=id,name,email,phone,check_in,check_out,stay_nights,stay_months,guests,status,message,created_at,pay_token,amount_due_cents,monthly_cents,billing,payment_status,paid_cents,months_paid,deal_note&order=created_at.desc&limit=100")
     .then(function(r){return r.json()}).then(function(r){
       if(!Array.isArray(r)){toast("Could not load requests (has the payments SQL been run?)");return}
       BOOKINGS={};r.forEach(function(b){BOOKINGS[b.id]=b});
@@ -235,30 +235,35 @@ function payCell(b){
     h+="<br>"+(monthly?esc(money(b.monthly_cents||Math.round(b.amount_due_cents/b.stay_months)))+"/mo × "+esc(b.stay_months):esc(money(b.amount_due_cents)));
     if(b.paid_cents)h+="<br><span style='color:var(--ink-dim)'>paid "+esc(money(b.paid_cents))+(monthly?" · "+esc(b.months_paid)+"/"+esc(b.stay_months)+" mo":"")+"</span>";
   }else if(b.status!=="confirmed"){h+="<br><span style='color:var(--ink-dim)'>price locks on confirm</span>"}
+  if(b.deal_note)h+="<br><span style='color:var(--mint)'>★ "+esc(b.deal_note)+"</span>";
   if(b.status==="confirmed"&&ps!=="paid"&&ps!=="refunded"){
     h+="<br><button class='btn mini' onclick='copyPay(\""+b.id+"\")'>Copy pay link</button>"+
        "<button class='btn mini' onclick='emailPay(\""+b.id+"\")'>Email link</button>";
-    if(ps==="unpaid")h+="<button class='btn mini' onclick='editAmount(\""+b.id+"\")'>Edit amount</button>";
   }
+  if(ps==="unpaid"&&b.status!=="declined")h+=(b.status==="confirmed"?"":"<br>")+"<button class='btn mini' onclick='customDeal(\""+b.id+"\")'>Custom deal</button>";
   return h;
 }
 function copyPay(id){var u=payLink(BOOKINGS[id]);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast("Pay link copied")},function(){prompt("Copy this pay link:",u)})}
 function emailPay(id){
   var b=BOOKINGS[id],first=(b.name||"").split(" ")[0]||"there",monthly=b.billing==="monthly"&&(b.stay_months||0)>=2;
-  var amt=monthly?money(b.monthly_cents||Math.round(b.amount_due_cents/b.stay_months))+" per month for "+b.stay_months+" months (first month due now)":money(b.amount_due_cents);
-  var body="Hi "+first+",\n\nGood news, your stay at OceanShoresCabin is confirmed!\n\nAmount: "+amt+"\nPay securely here (card, Apple Pay or Google Pay):\n"+payLink(b)+
+  var monthly2=monthly;var amt=monthly2?money(b.monthly_cents||Math.round(b.amount_due_cents/b.stay_months))+" per month for "+b.stay_months+" months (first month due now)":money(b.amount_due_cents);
+  var body="Hi "+first+",\n\nGood news, your stay at OceanShoresCabin is confirmed!\n\n"+(b.deal_note?"Special offer: "+b.deal_note+"\n":"")+"Amount: "+amt+"\nPay securely here (card, Apple Pay or Google Pay):\n"+payLink(b)+
     "\n\nWe hold the dates for 72 hours. Once you've paid, they're yours.\n\nSee you at the shore,\nOceanShoresCabin";
   location.href="mailto:"+encodeURIComponent(b.email||"")+"?subject="+encodeURIComponent("Your OceanShoresCabin stay is confirmed: payment link")+"&body="+encodeURIComponent(body);
 }
-function editAmount(id){
-  var b=BOOKINGS[id],monthly=b.billing==="monthly"&&(b.stay_months||0)>=2;
-  var cur=monthly?(b.monthly_cents||Math.round(b.amount_due_cents/b.stay_months)):b.amount_due_cents;
-  var v=prompt(monthly?"Amount per month in $ (charged "+b.stay_months+" times):":"Total amount for this stay in $:",cur!=null?(cur/100):"");
+function isMonthly(b){return (b.stay_months||0)>=2&&((b.billing||$("r-bill").value)==="monthly")}
+function customDeal(id){
+  var b=BOOKINGS[id],monthly=isMonthly(b);
+  var cur=b.amount_due_cents!=null?(monthly?(b.monthly_cents||Math.round(b.amount_due_cents/b.stay_months)):b.amount_due_cents):null;
+  var v=prompt("Custom deal for "+(b.name||"this guest")+"\n\n"+(monthly?"Price per month in $ (charged "+b.stay_months+" times):":"Total price for the whole stay in $:"),cur!=null?(cur/100):"");
   if(v==null)return;var c=Math.round(parseFloat(String(v).replace(/[$,]/g,""))*100);
   if(!(c>=50))return toast("Enter an amount of at least $0.50");
-  var patch=monthly?{monthly_cents:c,amount_due_cents:c*b.stay_months}:{amount_due_cents:c,monthly_cents:null};
+  var note=prompt("Optional note the guest will see (e.g. \"Returning guest discount\"). Leave blank for none:",b.deal_note||"");
+  if(note==null)return;
+  var patch={amount_due_cents:monthly?c*b.stay_months:c,monthly_cents:monthly?c:null,billing:monthly?"monthly":"upfront",
+             deal_note:note.trim()||null,status:"confirmed"};
   rest("/rest/v1/bookings?id=eq."+id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify(patch)})
-    .then(function(r){toast(r.ok?"Amount updated":"Update failed");loadBookings()});
+    .then(function(r){toast(r.ok?"Deal saved and confirmed. Now send the pay link":"Update failed");loadBookings()});
 }
 function setStatus(id,st){
   rest("/rest/v1/bookings?id=eq."+id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:st})})

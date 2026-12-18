@@ -67,6 +67,7 @@
       rows.push(["Monthly", money(b.monthlyCents, b.currency) + " × " + b.months]);
       rows.push(["Stay total", money(b.amountDueCents, b.currency)]);
     }
+    if (b.dealNote) rows.push(["Special offer", b.dealNote]);
     var h = rows.map(function (r) {
       return '<div class="row"><span>' + esc(r[0]) + "</span><span>" + esc(r[1]) + "</span></div>";
     }).join("");

@@ -72,5 +72,6 @@ After Stripe activation is done, create a **live** restricted key and a **live**
 
 ## Notes
 - **Taxes:** stays under 30 nights in Washington may owe state and local sales/lodging tax. Nothing is added automatically. Ask your accountant; Stripe Tax needs a registration before it collects anything.
+- **Custom deals (like Airbnb special offers):** in the host desk, click **Custom deal** on any unpaid request. Enter the price (per month for 2+ month stays) and an optional note such as "Returning guest discount". This saves the request as confirmed; then click **Email link**. The guest sees the note as a *Special offer* on the pay page, and the price stays fixed even if you change your rates.
 - **Refunds:** issue them in the Stripe Dashboard. The host desk updates by itself.
 - **Long-stay discount:** the host desk's new "Long-stay discount" field is now the only discount applied to 2+ month stays (it starts at 0%). The older "monthly vs 30 nights" figure is informational only.

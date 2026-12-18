@@ -24,12 +24,13 @@ export interface Booking {
   stripe_subscription_id: string | null;
   checkout_count: number;
   last_checkout_at: string | null;
+  deal_note?: string | null;
 }
 
 export const BOOKING_COLUMNS =
   'id,name,email,check_in,check_out,stay_nights,stay_months,guests,status,pay_token,' +
   'amount_due_cents,monthly_cents,billing,currency,payment_status,paid_cents,months_paid,' +
-  'stripe_checkout_session_id,stripe_subscription_id,checkout_count,last_checkout_at';
+  'stripe_checkout_session_id,stripe_subscription_id,checkout_count,last_checkout_at,deal_note';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -100,6 +101,7 @@ export function bookingView(b: Booking) {
     monthlyCents: usesMonthlyBilling(b) ? monthlyChargeCents(b) : null,
     paymentStatus: b.payment_status,
     monthsPaid: b.months_paid,
+    dealNote: b.deal_note ?? null,
   };
 }
 

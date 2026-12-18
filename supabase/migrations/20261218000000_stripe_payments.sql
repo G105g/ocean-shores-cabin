@@ -44,7 +44,8 @@ alter table public.bookings
   add column if not exists stripe_subscription_id     text,
   add column if not exists stripe_customer_id         text,
   add column if not exists checkout_count             integer     not null default 0,
-  add column if not exists last_checkout_at           timestamptz;
+  add column if not exists last_checkout_at           timestamptz,
+  add column if not exists deal_note                  text;          -- custom deal message shown to the guest
 
 do $$
 begin
@@ -137,7 +138,7 @@ begin
   end if;
 end $$;
 
--- When the host marks a request "confirmed", lock in today's price (unless an amount was already set).
+-- When the host marks a request "confirmed", lock in today's price unless a custom deal amount is already set.
 create or replace function public.osc_lock_amount()
 returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -147,21 +148,23 @@ declare
   v_nights     integer;
   billing_pref text;
 begin
-  if new.status = 'confirmed'
-     and new.amount_due_cents is null
-     and coalesce(new.payment_status, 'unpaid') = 'unpaid' then
+  if new.status = 'confirmed' and coalesce(new.payment_status, 'unpaid') = 'unpaid' then
     v_months := nullif(new.stay_months, 0);
-    v_nights := coalesce(nullif(new.stay_nights, 0),
-                         case when new.check_in is not null and new.check_out is not null
-                              then new.check_out::date - new.check_in::date end);
-    select * into q from public.osc_quote(v_months, v_nights);
-    new.amount_due_cents := q.total_cents;
-    new.monthly_cents    := q.monthly_cents;
-    if coalesce(v_months, 0) >= 2 then
-      select multi_month_billing into billing_pref from public.rates where id = 1;
-      new.billing := coalesce(new.billing, billing_pref, 'monthly');
-    else
-      new.billing := coalesce(new.billing, 'upfront');
+    if new.amount_due_cents is null then          -- no custom deal: lock today's price
+      v_nights := coalesce(nullif(new.stay_nights, 0),
+                           case when new.check_in is not null and new.check_out is not null
+                                then new.check_out::date - new.check_in::date end);
+      select * into q from public.osc_quote(v_months, v_nights);
+      new.amount_due_cents := q.total_cents;
+      new.monthly_cents    := q.monthly_cents;
+    end if;
+    if new.billing is null then
+      if coalesce(v_months, 0) >= 2 then
+        select multi_month_billing into billing_pref from public.rates where id = 1;
+        new.billing := coalesce(billing_pref, 'monthly');
+      else
+        new.billing := 'upfront';
+      end if;
     end if;
   end if;
   return new;
