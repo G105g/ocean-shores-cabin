@@ -218,7 +218,7 @@ function loadBookings(){
       $("brows").innerHTML=r.map(function(b){
         var when=(b.created_at||"").slice(0,16).replace("T"," ");
         var stay=(b.check_in||"?")+" → "+(b.check_out||"?")+(b.stay_nights?" ("+b.stay_nights+"n)":"")+(b.stay_months?" ("+b.stay_months+" mo)":"");
-        var opts=["pending","confirmed","declined"].map(function(s){return "<option value='"+s+"'"+(s===b.status?" selected":"")+">"+s+"</option>"}).join("");
+        var opts=(b.status==="new"?["new"]:[]).concat(["pending","confirmed","declined"]).map(function(s){return "<option value='"+s+"'"+(s===b.status?" selected":"")+">"+s+"</option>"}).join("");
         return "<tr><td>"+esc(when)+"</td><td>"+esc(b.name)+"<br><span style='color:var(--ink-dim)'>"+esc(b.email)+"</span><br><span style='color:var(--ink-dim)'>"+esc(b.phone||"")+"</span></td><td>"+esc(stay)+"</td><td>"+esc(b.guests||1)+"</td><td class='msg' title='"+esc(b.message)+"'>"+esc(b.message||"")+"</td><td><span class='badge b-"+esc(b.status)+"'>"+esc(b.status)+"</span></td><td>"+payCell(b)+"</td><td><select onchange='setStatus(\""+b.id+"\",this.value)' style='width:auto;padding:4px 6px'>"+opts+"</select><br><button class='btn danger' style='margin-top:6px' onclick='delBooking(\""+b.id+"\")'>delete</button></td></tr>";
       }).join("")||"<tr><td colspan=8 style='color:var(--ink-dim)'>No requests yet.</td></tr>";
     }).catch(function(){toast("Could not load requests")});
@@ -270,8 +270,12 @@ function setStatus(id,st){
     .then(function(r){toast(r.ok?("Marked "+st):"Update failed");loadBookings()})
     .catch(function(e){toast(e.message)});
 }
+var DEL_ARMED=null;
 function delBooking(id){
-  if(!confirm("Delete this request for good?"))return;
+  // Two clicks instead of a confirm() pop-up (some in-app browsers block pop-ups).
+  if(DEL_ARMED!==id){DEL_ARMED=id;toast("Click delete again within 5 seconds to remove this request for good");
+    setTimeout(function(){if(DEL_ARMED===id)DEL_ARMED=null},5000);return;}
+  DEL_ARMED=null;
   rest("/rest/v1/bookings?id=eq."+id,{method:"DELETE",headers:{Prefer:"return=minimal"}})
     .then(function(r){toast(r.ok?"Deleted":"Delete failed");loadBookings()});
 }
