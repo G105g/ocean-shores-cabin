@@ -203,6 +203,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--ink-dim);font
     <form class="card" onsubmit="return sendRequest(event)">
       <div class="field"><label for="f-name">Your name</label><input id="f-name" required placeholder="Jordan Shore"></div>
       <div class="field"><label for="f-email">Email</label><input id="f-email" type="email" required placeholder="you@example.com"></div>
+      <div aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden"><label for="f-website">Website (leave blank)</label><input id="f-website" name="website" tabindex="-1" autocomplete="off"></div>
       <div class="field"><label for="f-when">Stay</label><input id="f-when" readonly></div>
       <div class="field"><label for="f-party">Guests</label>
         <select id="f-party"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
@@ -415,6 +416,8 @@ function sendRequest(e){
   copy(summaryText());
   var name=($("f-name")||{value:""}).value, email=($("f-email")||{value:""}).value;
   if(!name||!email){toast("Name and email required");return false;}
+  if(MODE==="monthly"?!SEL.month:!(SEL.start&&SEL.end)){toast(MODE==="monthly"?"Pick your month on the calendar first":"Pick your check-in and check-out dates first");return false;}
+  if(sendRequest.busy)return false; sendRequest.busy=true; setTimeout(function(){sendRequest.busy=false},4000);
   var nights=(SEL.start&&SEL.end)?Math.max(1,Math.round((new Date(SEL.end)-new Date(SEL.start))/864e5)):null;
   var payload={name:name,email:email,
     check_in:MODE==="monthly"?(SEL.month?SEL.month+"-01":null):(SEL.start||null),
@@ -426,7 +429,8 @@ function sendRequest(e){
     headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},
     body:JSON.stringify({p_name:payload.name,p_email:payload.email,p_check_in:payload.check_in,
       p_check_out:payload.check_out,p_stay_months:payload.stay_months,p_stay_nights:payload.stay_nights,
-      p_guests:payload.guests,p_message:payload.message})}).then(function(r){
+      p_guests:payload.guests,p_message:payload.message,p_website:($("f-website")||{value:""}).value||null})}).then(function(r){
+      if(r.status>=400&&r.status<500)return r.json().catch(function(){return {}}).then(function(j){toast((j&&j.message)?("Couldn't send: "+j.message):"Please check your details and try again");});
       if(!r.ok)throw new Error("http "+r.status);
       toast("Request received — a human confirms by email, usually same day");
       showPay();
