@@ -1,5 +1,5 @@
 -- Stop spam bots from filling the guest-requests list.
--- Real guests always pick dates on the site; the bots send none, a hidden "website" field, and repeat themselves.
+-- Bots fill a hidden "website" field, use random-letter names, and repeat themselves.
 begin;
 
 -- The site only uses create_booking(); nobody needs to insert into bookings directly as anon.
@@ -27,10 +27,14 @@ begin
   if v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(v_email) > 120 then
     raise exception 'bad email';
   end if;
-  if p_check_in is null then
-    raise exception 'pick your dates first';
+  -- Bot-style names: one long word of random letters with lots of capitals (e.g. "LsghJUkYMmhVscQtqmSKaJ").
+  -- Dropped quietly; real names have spaces or normal capitalisation.
+  if trim(p_name) !~ '\s' and length(trim(p_name)) >= 15
+     and length(regexp_replace(substr(trim(p_name), 2), '[^A-Z]', '', 'g')) >= 6 then
+    return null;
   end if;
-  if p_check_in < current_date - 1 then
+  -- Dates are optional (guests may just have a question), but must make sense when given.
+  if p_check_in is not null and p_check_in < current_date - 1 then
     raise exception 'those dates have passed';
   end if;
   if p_check_out is not null and p_check_out <= p_check_in then

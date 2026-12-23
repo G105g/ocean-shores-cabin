@@ -416,7 +416,6 @@ function sendRequest(e){
   copy(summaryText());
   var name=($("f-name")||{value:""}).value, email=($("f-email")||{value:""}).value;
   if(!name||!email){toast("Name and email required");return false;}
-  if(MODE==="monthly"?!SEL.month:!(SEL.start&&SEL.end)){toast(MODE==="monthly"?"Pick your month on the calendar first":"Pick your check-in and check-out dates first");return false;}
   if(sendRequest.busy)return false; sendRequest.busy=true; setTimeout(function(){sendRequest.busy=false},4000);
   var nights=(SEL.start&&SEL.end)?Math.max(1,Math.round((new Date(SEL.end)-new Date(SEL.start))/864e5)):null;
   var payload={name:name,email:email,
