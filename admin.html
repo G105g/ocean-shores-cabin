@@ -99,7 +99,7 @@ textarea{background:var(--bg2);border:1px solid var(--line);color:var(--ink);bor
     <div class="card">
       <h2>Blocked months <span style="color:var(--ink-dim);font-weight:400;font-size:.8rem">(fully-booked, whole month)</span></h2>
       <div class="row">
-        <div><label for="bm">Add month</label><input id="bm" type="month"></div>
+        <div><label for="bm">Add month</label><select id="bm" class="month-pick"></select></div>
         <div style="flex:0"><button class="btn" onclick="addMonth()">Block month</button></div>
       </div>
       <div class="chips" id="months"></div>
@@ -126,7 +126,7 @@ textarea{background:var(--bg2);border:1px solid var(--line);color:var(--ink);bor
         <div class="row">
           <div><label for="o-kind">Stay type</label>
             <select id="o-kind" onchange="offerUI()"><option value="months">Months</option><option value="nights">Nights</option></select></div>
-          <div class="o-m"><label for="o-month">First month</label><input id="o-month" type="month" onchange="offerUI()"></div>
+          <div class="o-m"><label for="o-month">First month</label><select id="o-month" class="month-pick" onchange="offerUI()"></select></div>
           <div class="o-m"><label for="o-months">How many months</label><input id="o-months" type="number" min="1" max="12" value="1" oninput="offerUI()"></div>
           <div class="o-n hidden"><label for="o-in">Check-in</label><input id="o-in" type="date" onchange="offerUI()"></div>
           <div class="o-n hidden"><label for="o-out">Check-out</label><input id="o-out" type="date" onchange="offerUI()"></div>
@@ -163,6 +163,11 @@ textarea{background:var(--bg2);border:1px solid var(--line);color:var(--ink);bor
 
 <script>
 "use strict";
+function fillMonthPickers(){
+  var M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],d=new Date(),y=d.getFullYear(),m=d.getMonth(),h='<option value="">Pick a month</option>';
+  for(var i=0;i<36;i++){var mm=(m+i)%12,yy=y+Math.floor((m+i)/12);h+='<option value="'+yy+'-'+(mm<9?"0":"")+(mm+1)+'">'+M[mm]+' '+yy+'</option>'}
+  Array.prototype.forEach.call(document.querySelectorAll(".month-pick"),function(el){el.innerHTML=h});
+}
 var SB_URL="https://pdprtrixbrfdkwyppkca.supabase.co", SB_KEY="sb_publishable_9p7qOLfRXvacWlmpZwvRmQ_ZX7V6M9w";
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -187,6 +192,7 @@ function login(ev){
 }
 function logout(){sessionStorage.removeItem("host_token");sessionStorage.removeItem("host_email");location.reload()}
 function enter(){
+  fillMonthPickers();
   $("login-card").classList.add("hidden");$("dash").classList.remove("hidden");$("out").classList.remove("hidden");
   $("who").textContent="Signed in as "+(sessionStorage.getItem("host_email")||"host");
   loadRates();loadBlocks();loadBookings();
