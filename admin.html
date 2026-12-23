@@ -129,13 +129,13 @@ textarea{background:var(--bg2);border:1px solid var(--line);color:var(--ink);bor
           <div class="o-m"><label for="o-month">First month</label><select id="o-month" class="month-pick" onchange="offerUI()"></select></div>
           <div class="o-m"><label for="o-months">How many months</label><input id="o-months" type="number" min="1" max="12" value="1" oninput="offerUI()"></div>
           <div class="o-n hidden"><label for="o-in">Check-in</label><input id="o-in" type="date" onchange="offerUI()"></div>
-          <div class="o-n hidden"><label for="o-out">Check-out</label><input id="o-out" type="date" onchange="offerUI()"></div>
+          <div class="o-n hidden"><label for="o-nights">How many nights</label><input id="o-nights" type="number" min="1" max="365" value="30" oninput="offerUI()"></div>
           <div style="max-width:110px"><label for="o-guests">Guests</label><input id="o-guests" type="number" min="1" max="12" value="1"></div>
         </div>
         <div class="row">
           <div class="o-bill hidden"><label for="o-bill">Billing</label>
             <select id="o-bill" onchange="offerUI()"><option value="monthly">Monthly, charged automatically</option><option value="upfront">All upfront</option></select></div>
-          <div><label for="o-price" id="o-price-l">Total price ($)</label><input id="o-price" type="number" min="0.5" step="0.01" required oninput="offerUI(true)"></div>
+          <div><label for="o-price" id="o-price-l">Total price ($)</label><input id="o-price" inputmode="decimal" autocomplete="off" placeholder="e.g. 1545" required oninput="offerUI(true)"></div>
           <div style="flex:2"><label for="o-note">Note the guest sees (optional)</label><input id="o-note" placeholder="e.g. Returning guest discount" maxlength="140"></div>
         </div>
         <p class="hint" id="o-sum">Pick the dates, then set your price. Your normal rate fills in automatically.</p>
@@ -317,7 +317,7 @@ function customDeal(id){
   var cur=b.amount_due_cents!=null?(monthly?(b.monthly_cents||Math.round(b.amount_due_cents/b.stay_months)):b.amount_due_cents):null;
   openModal("Custom deal for "+(b.name||"this guest"),
     "<label for='m-price'>"+(monthly?"Price per month in $ (charged "+esc(b.stay_months)+" times)":"Total price for the whole stay in $")+"</label>"+
-    "<input id='m-price' type='number' min='0.5' step='0.01' value='"+(cur!=null?esc(cur/100):"")+"'>"+
+    "<input id='m-price' inputmode='decimal' autocomplete='off' value='"+(cur!=null?esc(cur/100):"")+"'>"+
     "<label for='m-note'>Note the guest sees (optional)</label><input id='m-note' maxlength='140' placeholder='e.g. Returning guest discount' value='"+esc(b.deal_note||"")+"'>",
     function(){
       var c=dollarsToCents($("m-price").value);
@@ -338,8 +338,9 @@ function offerStay(){
     var m=$("o-month").value,n=Math.max(1,Math.min(12,parseInt($("o-months").value,10)||1));
     return {kind:kind,ok:!!m,check_in:m?m+"-01":null,check_out:null,stay_months:n,stay_nights:null};
   }
-  var a=$("o-in").value,b=$("o-out").value,nn=(a&&b)?Math.round((new Date(b)-new Date(a))/864e5):0;
-  return {kind:kind,ok:nn>0,check_in:a||null,check_out:b||null,stay_months:null,stay_nights:nn>0?nn:null};
+  var a=$("o-in").value,nn=Math.max(1,Math.min(365,parseInt($("o-nights").value,10)||1)),out=null;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(a)){var d=new Date(a+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+nn);out=d.toISOString().slice(0,10)}
+  return {kind:kind,ok:!!out,check_in:out?a:null,check_out:out,stay_months:null,stay_nights:out?nn:null};
 }
 function offerMonthly(st){return st.kind==="months"&&st.stay_months>=2&&$("o-bill").value==="monthly"}
 function offerUI(priceEdited){
@@ -361,19 +362,20 @@ function offerUI(priceEdited){
   }
   offerSummary();
 }
+function nice(iso){var M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],p=String(iso||"").split("-");return p.length===3?M[+p[1]-1]+" "+(+p[2])+", "+p[0]:iso}
 function offerSummary(){
   var st=offerStay(),c=dollarsToCents($("o-price").value),t;
   if(!st.ok)t="Pick the dates, then set your price. Your normal rate fills in automatically.";
   else if(!(c>=50))t="Enter a price of at least $0.50.";
   else if(offerMonthly(st))t="Guest pays "+money(c)+" now, then "+money(c)+" each month, "+st.stay_months+" payments in total ("+money(c*st.stay_months)+"). Charged automatically.";
-  else t="Guest pays "+money(c)+" once"+(st.kind==="nights"?" for "+st.stay_nights+" night"+(st.stay_nights>1?"s":""):" for "+st.stay_months+" month"+(st.stay_months>1?"s":""))+".";
+  else t="Guest pays "+money(c)+" once"+(st.kind==="nights"?" for "+st.stay_nights+" night"+(st.stay_nights>1?"s":"")+" ("+nice(st.check_in)+" → "+nice(st.check_out)+")":" for "+st.stay_months+" month"+(st.stay_months>1?"s":""))+".";
   $("o-sum").textContent=t+" Dates are blocked once they pay.";
 }
 function createOffer(ev){
   ev.preventDefault();
   var st=offerStay(),c=dollarsToCents($("o-price").value);
-  if(!st.ok)return toast(st.kind==="months"?"Pick the first month":"Pick check-in and a later check-out"),false;
-  if(!(c>=50))return toast("Enter a price of at least $0.50"),false;
+  if(!st.ok)return toast(st.kind==="months"?"Pick the first month":"Pick the check-in date"),false;
+  if(!(c>=50))return toast("Enter a price, like 1545"),false;
   var monthly=offerMonthly(st),note=$("o-note").value.trim();
   var row={name:$("o-name").value.trim(),email:$("o-email").value.trim(),phone:$("o-phone").value.trim()||null,
     check_in:st.check_in,check_out:st.check_out,stay_months:st.stay_months,stay_nights:st.stay_nights,
