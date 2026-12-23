@@ -9,7 +9,7 @@
 import Stripe from 'npm:stripe@^23.2.0';
 import { withSupabase } from 'npm:@supabase/server@1.10.0';
 import {
-  Booking, BOOKING_COLUMNS, UUID_RE, bookingView, isFullyPaid, monthlyChargeCents, overAttemptLimit,
+  Booking, BOOKING_COLUMNS, UUID_RE, bookingView, isFullyPaid, monthlyChargeCents, offerExpired, overAttemptLimit,
   stayText, usesMonthlyBilling,
 } from '../_shared/booking.ts';
 
@@ -53,6 +53,7 @@ export default {
     if (b.payment_status === 'processing') return json({ state: 'processing', booking: view });
     if (b.status !== 'confirmed') return json({ state: 'not_confirmed', booking: view });
     if (!b.amount_due_cents || b.amount_due_cents < 50 || !b.email) return json({ state: 'not_ready', booking: view });
+    if (offerExpired(b)) return json({ state: 'expired', booking: view });
     if (overAttemptLimit(b)) return json({ state: 'too_many_attempts', booking: view }, 429);
 
     // One open session per booking: a second tab must not be able to pay twice.

@@ -97,6 +97,7 @@
     not_ready: ["", "Almost ready", "We're finishing your booking details. Please try this link again a little later, or reply to our email."],
     processing: ["", "Payment processing", "Your payment is on its way. Some bank payments take a few days to clear. We'll email you when it's done."],
     paid: ["ok", "You're all paid", "This stay is paid. Thank you! We'll be in touch with check-in details."],
+    expired: ["warn", "This offer has expired", "The time to pay for these dates has run out. Reply to our email and we'll check the dates are still free and send you a fresh link."],
     too_many_attempts: ["warn", "Too many attempts", "For your security this link is paused for a few hours. Please reply to our email if you need help."]
   };
 

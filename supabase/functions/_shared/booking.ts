@@ -25,12 +25,13 @@ export interface Booking {
   checkout_count: number;
   last_checkout_at: string | null;
   deal_note?: string | null;
+  offer_expires_at?: string | null;
 }
 
 export const BOOKING_COLUMNS =
   'id,name,email,check_in,check_out,stay_nights,stay_months,guests,status,pay_token,' +
   'amount_due_cents,monthly_cents,billing,currency,payment_status,paid_cents,months_paid,' +
-  'stripe_checkout_session_id,stripe_subscription_id,checkout_count,last_checkout_at,deal_note';
+  'stripe_checkout_session_id,stripe_subscription_id,checkout_count,last_checkout_at,deal_note,offer_expires_at';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -102,6 +103,7 @@ export function bookingView(b: Booking) {
     paymentStatus: b.payment_status,
     monthsPaid: b.months_paid,
     dealNote: b.deal_note ?? null,
+    offerExpiresAt: b.offer_expires_at ?? null,
   };
 }
 
@@ -122,6 +124,11 @@ export function addMonthsClamped(unixSeconds: number, n: number): number {
 /** End a monthly subscription one hour before the renewal that would start month n+1. */
 export function subscriptionCancelAt(billingCycleAnchor: number, months: number): number {
   return addMonthsClamped(billingCycleAnchor, months) - 3600;
+}
+
+/** The host's offer window has passed and nothing has been paid yet. */
+export function offerExpired(b: Pick<Booking, 'offer_expires_at' | 'paid_cents'>, now = Date.now()): boolean {
+  return !!b.offer_expires_at && !(b.paid_cents > 0) && now > new Date(b.offer_expires_at).getTime();
 }
 
 /** Too many payment attempts in a day for one booking → refuse (protects against card testing). */

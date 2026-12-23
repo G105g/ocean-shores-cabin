@@ -1,5 +1,5 @@
 import { deepStrictEqual as assertEquals } from 'node:assert';
-import { addMonthsClamped, bookingView, monthlyChargeCents, overAttemptLimit, stayText, subscriptionCancelAt, usesMonthlyBilling } from '../_shared/booking.ts';
+import { addMonthsClamped, bookingView, monthlyChargeCents, offerExpired, overAttemptLimit, stayText, subscriptionCancelAt, usesMonthlyBilling } from '../_shared/booking.ts';
 
 const ts = (s: string) => Math.floor(Date.parse(s) / 1000);
 const iso = (n: number) => new Date(n * 1000).toISOString();
@@ -41,4 +41,12 @@ Deno.test('pay page view hides internals', () => {
   assertEquals(v.emailHint, 'j••••@example.com');
   assertEquals(v.monthlyCents, 195000);
   assertEquals('pay_token' in v, false);
+});
+
+Deno.test('offerExpired: only after the window and only when nothing is paid', () => {
+  const now = Date.parse('2027-01-10T00:00:00Z');
+  assertEquals(offerExpired({ offer_expires_at: '2027-01-09T00:00:00Z', paid_cents: 0 }, now), true);
+  assertEquals(offerExpired({ offer_expires_at: '2027-01-11T00:00:00Z', paid_cents: 0 }, now), false);
+  assertEquals(offerExpired({ offer_expires_at: '2027-01-09T00:00:00Z', paid_cents: 195000 }, now), false);
+  assertEquals(offerExpired({ offer_expires_at: null, paid_cents: 0 }, now), false);
 });
