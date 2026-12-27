@@ -269,7 +269,7 @@ function loadBookings(){
         var when=(b.created_at||"").slice(0,16).replace("T"," ");
         var stay=(b.check_in||"?")+" → "+(b.check_out||"?")+(b.stay_nights?" ("+b.stay_nights+"n)":"")+(b.stay_months?" ("+b.stay_months+" mo)":"");
         var opts=(b.status==="new"?["new"]:[]).concat(["pending","confirmed","declined"]).map(function(s){return "<option value='"+s+"'"+(s===b.status?" selected":"")+">"+s+"</option>"}).join("");
-        return "<tr><td>"+esc(when)+"</td><td>"+esc(b.name)+"<br><span style='color:var(--ink-dim)'>"+esc(b.email)+"</span><br><span style='color:var(--ink-dim)'>"+esc(b.phone||"")+"</span></td><td>"+esc(stay)+"</td><td>"+esc(b.guests||1)+"</td><td class='msg' title='"+esc(b.message)+"'>"+esc(b.message||"")+"</td><td><span class='badge b-"+esc(b.status)+"'>"+esc(b.status)+"</span></td><td>"+payCell(b)+"</td><td><select onchange='setStatus(\""+b.id+"\",this.value)' style='width:auto;padding:4px 6px'>"+opts+"</select><br><button class='btn danger' style='margin-top:6px' onclick='delBooking(\""+b.id+"\")'>delete</button></td></tr>";
+        return "<tr><td>"+esc(when)+"</td><td>"+esc(b.name)+"<br><span style='color:var(--ink-dim)'>"+esc(b.email)+"</span><br><span style='color:var(--ink-dim)'>"+esc(b.phone||"")+"</span></td><td>"+esc(stay)+"</td><td>"+esc(b.guests||1)+"</td><td class='msg' title='"+esc(b.message)+"'>"+esc(b.message||"")+"</td><td><span class='badge b-"+esc(b.status)+"'>"+esc(b.status)+"</span></td><td>"+payCell(b)+"</td><td><select onchange='setStatus(\""+b.id+"\",this.value)' style='width:auto;padding:4px 6px'>"+opts+"</select><br><button class='btn mini' style='margin-top:6px' onclick='editGuest(\""+b.id+"\")'>Edit guest</button><br><button class='btn danger' style='margin-top:6px' onclick='delBooking(\""+b.id+"\")'>delete</button></td></tr>";
       }).join("")||"<tr><td colspan=8 style='color:var(--ink-dim)'>No requests yet.</td></tr>";
     }).catch(function(){toast("Could not load requests")});
 }
@@ -417,6 +417,22 @@ function setStatus(id,st){
     .catch(function(e){toast(e.message)});
 }
 var DEL_ARMED=null;
+function editGuest(id){
+  var b=BOOKINGS[id];
+  openModal("Edit guest details",
+    "<label for='g-name'>Name</label><input id='g-name' maxlength='80' value='"+esc(b.name||"")+"'>"+
+    "<label for='g-email'>Email</label><input id='g-email' type='email' maxlength='120' value='"+esc(b.email||"")+"'>"+
+    "<label for='g-phone'>Phone</label><input id='g-phone' maxlength='40' value='"+esc(b.phone||"")+"'>"+
+    "<p class='hint'>The pay link stays the same. After saving, use Email link to send it to the new address.</p>",
+    function(){
+      var name=$("g-name").value.trim(),email=$("g-email").value.trim().toLowerCase(),phone=$("g-phone").value.trim();
+      if(name.length<2)return toast("Enter the guest's name");
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return toast("That email doesn't look right");
+      rest("/rest/v1/bookings?id=eq."+id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({name:name,email:email,phone:phone||null})})
+        .then(function(r){closeModal();toast(r.ok?"Guest details saved":"Update failed");loadBookings()});
+    },"Save");
+  setTimeout(function(){var i=$("g-email");if(i)i.focus()},50);
+}
 function delBooking(id){
   // Two clicks instead of a confirm() pop-up (some in-app browsers block pop-ups).
   if(DEL_ARMED!==id){DEL_ARMED=id;toast("Click delete again within 5 seconds to remove this request for good");
